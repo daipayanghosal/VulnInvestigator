@@ -8,7 +8,11 @@ import {
 } from '../types';
 
 const STORAGE_KEY = 'vuln_gemini_api_key';
-const CANDIDATE_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'] as const;
+const CANDIDATE_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.8-flash',
+] as const;
 
 let cachedSamples: Record<string, InvestigationReport> | null = null;
 
@@ -271,53 +275,145 @@ Every identifier in this deterministic brief is traced directly to loaded asset,
   let lastError: Error | null = null;
 
   for (const model of CANDIDATE_MODELS) {
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 2048,
-          },
-        }),
-      });
+    for (const invoker of [callInteractionsApi, callGenerateContentApi]) {
+      try {
+        const rawText = await invoker(model, systemPrompt, userPrompt, apiKey);
+        const validation = validateReportClaims(rawText, validEntities, evidenceBundleStr);
 
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData?.error?.message || `HTTP ${response.status}`);
+        return {
+          cve_id: vuln.cve_id,
+          title: `${vuln.cve_id} Intelligence Report (${model})`,
+          grounding_score: validation.groundingScore,
+          citations_found: validation.citations.length,
+          unsupported_claims_count: validation.unsupportedClaims.length,
+          citations: validation.citations,
+          sections: validation.sections,
+          unsupported_claims: validation.unsupportedClaims,
+          generated_at: new Date().toISOString(),
+          is_live: true,
+        };
+      } catch (err: unknown) {
+        lastError = err instanceof Error ? err : new Error(String(err));
+        if (isAuthError(err)) {
+          throw lastError;
+        }
       }
-
-      const data = await response.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      if (!rawText) {
-        throw new Error('Gemini returned empty response content');
-      }
-
-      const validation = validateReportClaims(rawText, validEntities, evidenceBundleStr);
-
-      return {
-        cve_id: vuln.cve_id,
-        title: `${vuln.cve_id} Intelligence Report (${model})`,
-        grounding_score: validation.groundingScore,
-        citations_found: validation.citations.length,
-        unsupported_claims_count: validation.unsupportedClaims.length,
-        citations: validation.citations,
-        sections: validation.sections,
-        unsupported_claims: validation.unsupportedClaims,
-        generated_at: new Date().toISOString(),
-        is_live: true,
-      };
-    } catch (err: unknown) {
-      lastError = err instanceof Error ? err : new Error(String(err));
     }
   }
 
   throw lastError || new Error('All Gemini model invocation attempts failed');
+}
+
+interface ApiStatusError extends Error {
+  status?: number;
+}
+
+function makeApiError(message: string, status?: number): ApiStatusError {
+  const err: ApiStatusError = new Error(message);
+  err.status = status;
+  return err;
+}
+
+function isAuthError(err: unknown): boolean {
+  const status = (err as ApiStatusError | undefined)?.status;
+  return status === 401 || status === 403;
+}
+
+function extractInteractionsText(data: unknown): string {
+  if (!data || typeof data !== 'object') return '';
+  const payload = data as {
+    steps?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+    outputs?: Array<{ text?: string }>;
+    output_text?: string;
+  };
+
+  if (Array.isArray(payload.steps)) {
+    const stepText = payload.steps
+      .filter((s) => !s.type || s.type === 'model_output')
+      .flatMap((s) => (Array.isArray(s.content) ? s.content : []))
+      .filter((c) => c?.type === 'text' && typeof c.text === 'string')
+      .map((c) => c.text as string)
+      .join('');
+    if (stepText) return stepText;
+  }
+
+  if (Array.isArray(payload.outputs)) {
+    const outText = payload.outputs
+      .filter((o) => typeof o?.text === 'string')
+      .map((o) => o.text as string)
+      .join('');
+    if (outText) return outText;
+  }
+
+  return typeof payload.output_text === 'string' ? payload.output_text : '';
+}
+
+async function callInteractionsApi(
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+  apiKey: string,
+): Promise<string> {
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      model,
+      system_instruction: systemPrompt,
+      input: userPrompt,
+      generation_config: {
+        max_output_tokens: 2048,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw makeApiError(errData?.error?.message || `HTTP ${response.status}`, response.status);
+  }
+
+  const data = await response.json();
+  const rawText = extractInteractionsText(data);
+  if (!rawText) {
+    throw new Error('Gemini Interactions API returned empty response content');
+  }
+  return rawText;
+}
+
+async function callGenerateContentApi(
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+  apiKey: string,
+): Promise<string> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        maxOutputTokens: 2048,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw makeApiError(errData?.error?.message || `HTTP ${response.status}`, response.status);
+  }
+
+  const data = await response.json();
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  if (!rawText) {
+    throw new Error('Gemini returned empty response content');
+  }
+  return rawText;
 }

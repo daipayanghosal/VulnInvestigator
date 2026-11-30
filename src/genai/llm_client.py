@@ -201,7 +201,7 @@ class GeminiClient(LLMClient):
     Parameters
     ----------
     model:
-        Gemini model name, e.g. ``"gemini-2.0-flash"``.
+        Gemini model name, e.g. ``"gemini-3.5-flash-lite"``.
     temperature:
         Sampling temperature (0–1 for Gemini).
     max_tokens:
@@ -212,7 +212,7 @@ class GeminiClient(LLMClient):
 
     def __init__(
         self,
-        model: str = "gemini-2.0-flash",
+        model: str = "gemini-3.5-flash-lite",
         temperature: float = 0.2,
         max_tokens: int = 2048,
         api_key: str | None = None,
@@ -253,15 +253,30 @@ class GeminiClient(LLMClient):
         logger.info("GeminiClient: model=%s (google-genai)", model)
 
     def complete(self, system_prompt: str, user_prompt: str) -> str:
-        """Call the Gemini GenerateContent API via modern google-genai SDK."""
+        """Call the Gemini Interactions or GenerateContent API via google-genai SDK."""
         last_exc: Exception | None = None
         for attempt in range(1, _MAX_RETRIES + 1):
             try:
-                config = self._types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=self.temperature,
-                    max_output_tokens=self.max_tokens,
-                )
+                interactions = getattr(self._client, "interactions", None)
+                if interactions is not None:
+                    interaction = interactions.create(
+                        model=self.model_name,
+                        system_instruction=system_prompt,
+                        input=user_prompt,
+                        generation_config={"max_output_tokens": self.max_tokens},
+                    )
+                    output_text = getattr(interaction, "output_text", None)
+                    if output_text:
+                        return str(output_text)
+
+                config_kwargs: dict[str, Any] = {
+                    "system_instruction": system_prompt,
+                    "max_output_tokens": self.max_tokens,
+                }
+                if not self.model_name.startswith("gemini-3"):
+                    config_kwargs["temperature"] = self.temperature
+
+                config = self._types.GenerateContentConfig(**config_kwargs)
                 response = self._client.models.generate_content(
                     model=self.model_name,
                     contents=user_prompt,
