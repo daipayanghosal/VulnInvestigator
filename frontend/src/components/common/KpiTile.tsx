@@ -1,6 +1,18 @@
 import React from 'react';
 
-export type KpiAccent = 'yellow' | 'pink' | 'cyan' | 'lime' | 'orange' | 'purple' | 'zinc';
+export type KpiAccent =
+  | 'yellow'
+  | 'pink'
+  | 'cyan'
+  | 'lime'
+  | 'orange'
+  | 'purple'
+  | 'zinc'
+  | 'rose'
+  | 'amber'
+  | 'emerald'
+  | 'indigo'
+  | 'slate';
 
 export interface KpiTileProps {
   label?: string;
@@ -24,8 +36,6 @@ export const KpiTile: React.FC<KpiTileProps> = ({
   value,
   sublabel,
   subtitle,
-  accent,
-  accentColor,
   icon,
   badge,
   delta,
@@ -35,61 +45,43 @@ export const KpiTile: React.FC<KpiTileProps> = ({
 }) => {
   const activeLabel = title || label || '';
   const activeSublabel = subtitle || sublabel;
-  const activeAccent: KpiAccent = accentColor || accent || 'yellow';
-
-  const accentBorderColors: Record<KpiAccent, string> = {
-    yellow: 'hover:border-[#C4A1FF] dark:hover:border-[#EAB308]',
-    pink: 'hover:border-[#FF5376] dark:hover:border-[#E11D48]',
-    cyan: 'hover:border-[#00F0FF] dark:hover:border-[#0284C7]',
-    lime: 'hover:border-[#B8FF00] dark:hover:border-[#65A30D]',
-    orange: 'hover:border-[#FB923C] dark:hover:border-[#EA580C]',
-    purple: 'hover:border-[#A78BFA] dark:hover:border-[#7C3AED]',
-    zinc: 'hover:border-zinc-400 dark:hover:border-zinc-500',
-  };
-
-  const accentPillColors: Record<KpiAccent, string> = {
-    yellow: 'bg-[#C4A1FF] text-black dark:bg-[#FACC15] dark:text-black',
-    pink: 'bg-[#FF5376] text-white dark:bg-[#E11D48] dark:text-white',
-    cyan: 'bg-[#00F0FF] text-black dark:bg-[#0284C7] dark:text-white',
-    lime: 'bg-[#B8FF00] text-black dark:bg-[#65A30D] dark:text-white',
-    orange: 'bg-[#FB923C] text-black dark:bg-[#EA580C] dark:text-white',
-    purple: 'bg-[#A78BFA] text-black dark:bg-[#7C3AED] dark:text-white',
-    zinc: 'bg-zinc-200 text-black dark:bg-[#202636] dark:text-zinc-200',
-  };
 
   return (
     <div
       onClick={onClick}
-      className={`border-2 sm:border-[2.5px] border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] p-4 neo-shadow transition-all ${
-        onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''
-      } ${accentBorderColors[activeAccent]} ${className}`}
+      className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs transition-colors ${
+        onClick ? 'cursor-pointer hover:border-slate-300 dark:hover:border-slate-700' : ''
+      } ${className}`}
     >
       {/* Top row: Label and optional Badge / Icon */}
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 line-clamp-1">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
           {activeLabel}
         </span>
-        {icon && (
-          <div className={`p-1 border border-black dark:border-[#2D3448] ${accentPillColors[activeAccent]}`}>
-            {icon}
-          </div>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {badge}
+          {icon && (
+            <span className="text-slate-400 dark:text-slate-500 flex items-center">
+              {icon}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Main value display */}
-      <div className="flex items-baseline space-x-2 my-1">
-        <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-black dark:text-white">
+      <div className="flex items-baseline gap-2 my-1">
+        <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 tracking-tight">
           {value}
         </span>
 
         {delta && (
           <span
-            className={`font-mono text-xs font-bold px-1.5 py-0.2 border border-black dark:border-transparent ${
+            className={`font-mono text-xs font-medium px-1.5 py-0.5 rounded ${
               deltaType === 'positive'
-                ? 'bg-[#B8FF00] text-black dark:bg-[#65A30D]/30 dark:text-[#BEF264]'
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                 : deltaType === 'negative'
-                ? 'bg-[#FF5376] text-white dark:bg-[#E11D48]/30 dark:text-[#FDA4AF]'
-                : 'bg-zinc-200 text-black dark:bg-[#1E2434] dark:text-zinc-300'
+                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
             {delta}
@@ -97,26 +89,12 @@ export const KpiTile: React.FC<KpiTileProps> = ({
         )}
       </div>
 
-      {/* Sublabel or dynamic micro-badge */}
-      <div className="mt-2 pt-2 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-[10px] sm:text-[11px] font-mono">
-        {activeSublabel && (
-          <span className="text-neutral-500 dark:text-neutral-400 font-medium">
-            {activeSublabel}
-          </span>
-        )}
-
-        {badge && (
-          <div className="ml-auto shrink-0 font-bold uppercase">
-            {typeof badge === 'string' ? (
-              <span className={`px-1.5 py-0.2 border border-black dark:border-transparent text-[10px] ${accentPillColors[activeAccent]}`}>
-                {badge}
-              </span>
-            ) : (
-              badge
-            )}
-          </div>
-        )}
-      </div>
+      {/* Sublabel */}
+      {activeSublabel && (
+        <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
+          {activeSublabel}
+        </p>
+      )}
     </div>
   );
 };

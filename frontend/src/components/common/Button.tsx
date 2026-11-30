@@ -1,14 +1,14 @@
 import React from 'react';
 
 export type ButtonVariant =
-  | 'primary'   // Bold vibrant yellow
-  | 'secondary' // Neutral slate/surface
-  | 'accent'    // Electric cyan / azure
-  | 'danger'    // Punchy coral/rose
-  | 'success'   // Bright lime / emerald
-  | 'purple'    // Electric violet
-  | 'dark'      // Solid dark slate
-  | 'ghost';    // Minimal border
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'danger'
+  | 'success'
+  | 'purple'
+  | 'dark'
+  | 'ghost';
 
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
@@ -34,32 +34,32 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    'neo-btn inline-flex items-center justify-center font-mono font-bold tracking-tight border-2 border-black dark:border-[#2D3448] transition-all select-none disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none';
+    'inline-flex items-center justify-center font-medium rounded-lg transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] cursor-pointer';
 
   const sizeClasses: Record<ButtonSize, string> = {
-    xs: 'px-2 py-0.5 text-[11px] gap-1 neo-shadow-sm',
-    sm: 'px-3 py-1.5 text-xs gap-1.5 neo-shadow-sm',
-    md: 'px-4 py-2 text-xs sm:text-sm gap-2 neo-shadow',
-    lg: 'px-5 py-2.5 text-sm sm:text-base gap-2.5 neo-shadow-lg',
+    xs: 'h-7 px-2 text-[11px] gap-1',
+    sm: 'h-8 px-3 text-xs gap-1.5',
+    md: 'h-9 px-3.5 text-xs sm:text-sm gap-2',
+    lg: 'h-10 px-4 text-sm gap-2.5',
   };
 
   const variantClasses: Record<ButtonVariant, string> = {
     primary:
-      'bg-[#C4A1FF] text-black hover:bg-[#D4B8FF] active:bg-[#C4A1FF] dark:bg-[#FACC15] dark:text-black dark:hover:bg-[#FDE047]',
+      'bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs border border-indigo-700 dark:border-indigo-500/30',
     secondary:
-      'bg-white dark:bg-[#181D29] text-black dark:text-[#E2E8F0] hover:bg-neutral-100 dark:hover:bg-[#202737] dark:border-[#38415A]',
+      'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-xs',
     accent:
-      'bg-[#00F0FF] text-black hover:bg-[#38F4FF] active:bg-[#00F0FF] dark:bg-[#0284C7] dark:text-white dark:hover:bg-[#0369A1] dark:border-[#38BDF8]/60',
+      'bg-sky-600 hover:bg-sky-500 text-white shadow-xs border border-sky-700 dark:border-sky-500/30',
     danger:
-      'bg-[#FF5376] text-white hover:bg-[#FF6B8B] active:bg-[#FF5376] dark:bg-[#E11D48] dark:hover:bg-[#BE123C] dark:text-white',
+      'bg-rose-600 hover:bg-rose-500 text-white shadow-xs border border-rose-700 dark:border-rose-500/30',
     success:
-      'bg-[#B8FF00] text-black hover:bg-[#C9FF38] active:bg-[#B8FF00] dark:bg-[#65A30D] dark:text-white dark:hover:bg-[#4D7C0F]',
+      'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs border border-emerald-700 dark:border-emerald-500/30',
     purple:
-      'bg-[#A78BFA] text-black hover:bg-[#C4B5FD] active:bg-[#A78BFA] dark:bg-[#7C3AED] dark:text-white dark:hover:bg-[#6D28D9]',
+      'bg-violet-600 hover:bg-violet-500 text-white shadow-xs border border-violet-700 dark:border-violet-500/30',
     dark:
-      'bg-black text-white hover:bg-neutral-800 dark:bg-[#202636] dark:text-white dark:border-[#38415A] dark:hover:bg-[#283044]',
+      'bg-slate-900 dark:bg-slate-700 text-white hover:bg-slate-800 dark:hover:bg-slate-600 border border-slate-950 dark:border-slate-600 shadow-xs',
     ghost:
-      'bg-transparent text-black dark:text-neutral-300 border-dashed hover:bg-black/5 dark:hover:bg-white/5 neo-shadow-none',
+      'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300',
   };
 
   const widthClass = fullWidth ? 'w-full' : '';
@@ -71,12 +71,12 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {isLoading ? (
-        <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+        <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0" />
       ) : (
-        icon && <span className="inline-flex shrink-0">{icon}</span>
+        icon && <span className="inline-flex shrink-0 text-current">{icon}</span>
       )}
       {children && <span>{children}</span>}
-      {!isLoading && iconRight && <span className="inline-flex shrink-0">{iconRight}</span>}
+      {!isLoading && iconRight && <span className="inline-flex shrink-0 text-current">{iconRight}</span>}
     </button>
   );
 };

@@ -201,7 +201,7 @@ class GeminiClient(LLMClient):
     Parameters
     ----------
     model:
-        Gemini model name, e.g. ``"gemini-3.5-flash"``.
+        Gemini model name, e.g. ``"gemini-2.0-flash"``.
     temperature:
         Sampling temperature (0–1 for Gemini).
     max_tokens:
@@ -212,7 +212,7 @@ class GeminiClient(LLMClient):
 
     def __init__(
         self,
-        model: str = "gemini-3.5-flash",
+        model: str = "gemini-2.0-flash",
         temperature: float = 0.2,
         max_tokens: int = 2048,
         api_key: str | None = None,
@@ -245,8 +245,8 @@ class GeminiClient(LLMClient):
         )
         if not resolved_key:
             raise ValueError(
-                "Gemini API key is missing. Please configure GEMINI_API_KEY in "
-                "Streamlit Cloud Secrets (Settings -> Secrets) or enter it in the dashboard sidebar."
+                "Gemini API key is missing. Provide GEMINI_API_KEY or GOOGLE_API_KEY "
+                "via environment variables or the api_key argument."
             )
         self._client = genai.Client(api_key=resolved_key)
         self._types = types

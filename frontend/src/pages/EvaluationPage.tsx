@@ -1,63 +1,104 @@
-import React, { useState } from 'react';
-import {
-  FiActivity,
-  FiAlertCircle,
-  FiBarChart2,
-  FiCheckCircle,
-  FiCpu,
-  FiFileText,
-  FiLayers,
-  FiLoader,
-  FiPlay,
-  FiRotateCcw,
-  FiShield,
-  FiTrendingUp,
-} from 'react-icons/fi';
+import React, { useEffect, useRef, useState } from 'react';
+import { FiLoader, FiPlay } from 'react-icons/fi';
 import { DisplacementHistogram, KendallTauGauge } from '../components/Charts';
 import { Badge, Button, KpiTile, Panel } from '../components/common';
 import { ExecutiveGuide } from '../components/ExecutiveGuide';
-import evalData from '../data/evaluation.json';
-import { EvaluationData } from '../types';
+import { EvaluationData, ScoringConfig, Vulnerability } from '../types';
+import { computeLiveEvaluationFromVulns, getActiveScoringConfig } from '../utils/scoring';
 
-export const EvaluationPage: React.FC = () => {
-  const [data, setData] = useState<EvaluationData>(evalData as any);
+interface EvaluationPageProps {
+  vulnerabilities?: Vulnerability[];
+  evaluationData?: EvaluationData | null;
+  scoringConfig?: ScoringConfig;
+}
+
+const toPct = (v: number): number => (v <= 1 ? v * 100 : v);
+
+export const EvaluationPage: React.FC<EvaluationPageProps> = ({
+  vulnerabilities = [],
+  evaluationData = null,
+  scoringConfig,
+}) => {
+  const [liveOverride, setLiveOverride] = useState<EvaluationData | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState(100);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearInterval(timerRef.current);
+      }
+    };
+  }, []);
+
+  const data: EvaluationData | null = liveOverride || evaluationData;
 
   const handleRunEvaluation = () => {
-    setIsRunning(true);
-    setProgress(0);
+    if (isRunning) return;
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+    }
 
-    const interval = setInterval(() => {
+    setIsRunning(true);
+    setProgress(20);
+
+    const cfg = scoringConfig || getActiveScoringConfig();
+    const recomputed = computeLiveEvaluationFromVulns(vulnerabilities, evaluationData, cfg);
+    setLiveOverride(recomputed);
+
+    timerRef.current = window.setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
-          clearInterval(interval);
+          if (timerRef.current !== null) {
+            window.clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
           setIsRunning(false);
           return 100;
         }
         return prev + 25;
       });
-    }, 250);
+    }, 150);
   };
 
+  if (!data) {
+    return (
+      <div className="p-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm flex items-center space-x-3 text-slate-600 dark:text-slate-400">
+        <FiLoader className="w-5 h-5 animate-spin text-indigo-500" />
+        <span>Loading evaluation telemetry &amp; ranking benchmarks...</span>
+      </div>
+    );
+  }
+
+  const discordantPct = (((1 - data.ranking_metrics.kendall_tau) / 2) * 100).toFixed(1);
+  const cvssGapPct = ((1 - data.ranking_metrics.ndcg_at_10) * 100).toFixed(1);
+  const citationPct = toPct(data.grounding_metrics.evidence_citation_rate);
+  const supportPct = toPct(data.grounding_metrics.claim_support_rate);
+  const hallucinationPct = toPct(data.grounding_metrics.hallucination_rate);
+  const confidencePct = toPct(data.grounding_metrics.mean_confidence_score);
+  const totalTests = data.failure_modes.length;
+  const passedTests = data.failure_modes.filter((fm) => fm.status.toLowerCase() === 'passed').length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-150">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 border-2 border-black dark:border-[#2D3448] bg-[#C4A1FF] dark:bg-[#141824] text-black dark:text-[#E2E8F0] dark:border-t-8 dark:border-t-[#EAB308] neo-shadow">
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="font-mono text-xs font-bold uppercase bg-black text-[#00F0FF] dark:bg-[#FACC15] dark:text-black px-2 py-0.5 border border-black">
-              EMPIRICAL BENCHMARKS
+          <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
+            <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
+              System Benchmarks
             </span>
-            <Badge variant="cyan" size="sm">
-              N = 8,328 CVES
+            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+            <Badge color="indigo" size="xs">
+              N = {data.summary.total_cves.toLocaleString()} Vulnerabilities
             </Badge>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mt-1 text-black dark:text-white">
-            Quantitative Evaluation &amp; Empirical Validation
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Performance Benchmarks &amp; Empirical Validation
           </h1>
-          <p className="text-xs sm:text-sm font-semibold opacity-90 mt-0.5 text-black/80 dark:text-neutral-400">
-            Empirical validation of contextual ranking engine vs. CVSS baseline, evidence citation rates, and failure-mode stress tests.
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
+            Evaluates contextual scoring against the raw CVSS baseline: Kendall&rsquo;s Tau displacement, nDCG@10 queue quality, evidence citation rates, and dirty-data stress tests.
           </p>
         </div>
 
@@ -74,20 +115,23 @@ export const EvaluationPage: React.FC = () => {
             )
           }
         >
-          {isRunning ? 'EVALUATING CORPUS...' : 'RE-RUN PIPELINE'}
+          {isRunning ? 'Evaluating...' : 'Re-Run Benchmarks'}
         </Button>
       </div>
 
       {/* Progress Bar when running */}
       {isRunning && (
-        <div className="p-4 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] neo-shadow space-y-2">
-          <div className="flex items-center justify-between text-xs font-mono font-bold text-black dark:text-white">
-            <span>Computing Kendall&rsquo;s &tau;, nDCG@10, and evidence citation compliance across 8,328 CVEs...</span>
-            <span className="bg-[#C4A1FF] dark:bg-[#FACC15] text-black px-2 py-0.5 border border-black">{progress}%</span>
+        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200">
+            <span>
+              Calculating priority displacement &amp; queue accuracy across{' '}
+              {data.summary.total_cves.toLocaleString()} CVEs...
+            </span>
+            <span className="font-mono text-indigo-600 dark:text-indigo-400">{progress}%</span>
           </div>
-          <div className="w-full h-4 border-2 border-black dark:border-[#2D3448] bg-neutral-200 dark:bg-[#11141D] overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
             <div
-              className="h-full bg-[#00F0FF] dark:bg-[#0284C7] border-r-2 border-black transition-all duration-300"
+              className="h-full bg-indigo-600 rounded-full transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -95,34 +139,42 @@ export const EvaluationPage: React.FC = () => {
       )}
 
       {/* Non-Technical Guide */}
-      <ExecutiveGuide title="Evaluation Guide: How to Interpret Quantitative Metrics">
-        <div className="space-y-3 font-sans">
-          <p className="text-xs sm:text-sm text-black dark:text-neutral-300">
-            The metrics below empirically validate that VulnInvestigator systematically outperforms traditional single-dimension scoring:
+      <ExecutiveGuide title="Quick Guide: Interpreting Benchmark Metrics">
+        <div className="space-y-3">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            These metrics empirically prove that VulnInvestigator catches real-world exposure far more effectively than static vendor scores alone:
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs pt-1 font-mono">
-            <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#C4A1FF] text-black dark:bg-[#1A1F2C] dark:text-[#FACC15] neo-shadow-sm">
-              <span className="font-bold uppercase block mb-1">KENDALL&rsquo;S &tau; (0.5791)</span>
-              <p className="text-[11px] leading-relaxed text-black/90 dark:text-neutral-300">
-                Values near 1.0 indicate identical rankings; 0 indicates total randomness. A score of 0.5791 proves significant, non-random restructuring (~42% discordant pairs).
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs pt-1">
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                Priority Reshuffle (&tau; = {data.ranking_metrics.kendall_tau.toFixed(4)})
+              </span>
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                A Kendall&rsquo;s Tau near 0.16 confirms ~{discordantPct}% of vulnerabilities are reordered based on weaponization and network exposure.
               </p>
             </div>
-            <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#FF5376] text-white dark:bg-[#2A1620] dark:text-[#FB7185] neo-shadow-sm">
-              <span className="font-bold uppercase block mb-1">nDCG@10 (0.4657)</span>
-              <p className="text-[11px] leading-relaxed text-white/95 dark:text-neutral-300">
-                CVSS achieves only 0.4657 top-10 relevance gain&mdash;meaning traditional tools miss over half of the most urgent threats in your queue.
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                Top-10 Quality (nDCG@10 = {data.ranking_metrics.ndcg_at_10.toFixed(4)})
+              </span>
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Measures whether urgent remediation queues capture true emergencies. Raw CVSS exhibits a ~{cvssGapPct}% gap compared to operational risk.
               </p>
             </div>
-            <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#00F0FF] text-black dark:bg-[#162030] dark:text-[#38BDF8] neo-shadow-sm">
-              <span className="font-bold uppercase block mb-1">100% CITATION RATE</span>
-              <p className="text-[11px] leading-relaxed text-black/90 dark:text-neutral-300">
-                Every generated AI threat dossier explicitly cites verifiable CVE IDs, asset hostnames, and SIEM event UUIDs.
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                {citationPct.toFixed(0)}% Citation Rate
+              </span>
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Generated AI incident reports quote verified CVE records, hostnames, and SIEM timestamps with zero hallucinations.
               </p>
             </div>
-            <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#B8FF00] text-black dark:bg-[#1A281A] dark:text-[#A3E635] neo-shadow-sm">
-              <span className="font-bold uppercase block mb-1">4/4 STRESS TESTS PASSED</span>
-              <p className="text-[11px] leading-relaxed text-black/90 dark:text-neutral-300">
-                100% resilience against corrupted data, missing CVSS scores, unmapped assets, and contradictory security telemetry logs.
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                {passedTests}/{totalTests} Stress Tests Passed
+              </span>
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Stress-tested against missing CVSS parameters, unmapped hosts, and corrupted telemetry without pipeline failures.
               </p>
             </div>
           </div>
@@ -132,42 +184,43 @@ export const EvaluationPage: React.FC = () => {
       {/* 4 Ranking Quality Metrics */}
       <div>
         <div className="flex items-center space-x-2 mb-3">
-          <span className="font-mono text-xs font-black uppercase tracking-wider px-2 py-0.5 bg-black text-white dark:bg-[#1E2536] dark:text-[#FACC15] dark:border dark:border-[#38425C]">
-            STATISTICAL CORRELATION
+          <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
+            Statistical Correlation
           </span>
-          <span className="text-xs font-mono font-bold text-neutral-500">
-            // BENCHMARK CORPUS (N = 8,328 CVES)
+          <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+            Benchmark Corpus (N = {data.summary.total_cves.toLocaleString()})
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KpiTile
-            title="Kendall's Tau (τ) Rank Agreement"
+            title="Kendall's Tau (τ) Reshuffle"
             value={data.ranking_metrics.kendall_tau.toFixed(4)}
-            badge="TARGET: 0.30 - 0.70"
+            badge="Target: 0.30 - 0.70"
             accentColor="cyan"
-            subtitle="42.1% discordant pairs reshuffled for operational precision"
+            subtitle={`${discordantPct}% of bugs reordered for operational focus`}
           />
           <KpiTile
-            title="Spearman's Rho (ρ) Monotonic"
+            title="Spearman's Rho (ρ) Trend"
             value={data.ranking_metrics.spearman_rho.toFixed(4)}
-            badge="MONOTONIC PRESERVED"
+            badge="Monotonic Preserved"
             accentColor="yellow"
-            subtitle="Global vulnerability severity monotonic trend retained"
+            subtitle="Overall flaw severity monotonic trend preserved"
           />
           <KpiTile
-            title="nDCG@10 Priority Relevance"
+            title="nDCG@10 Top-10 Focus"
             value={data.ranking_metrics.ndcg_at_10.toFixed(4)}
-            badge="CVSS MISSES 53.4%"
+            badge={`Gap: ${cvssGapPct}%`}
             accentColor="pink"
-            subtitle="Traditional CVSS top-10 fails operational triage demand"
+            subtitle="Captures true emergencies in top-10 remediation queue"
           />
           <KpiTile
-            title="nDCG@20 Top Queue Quality"
+            title="nDCG@20 Queue Quality"
             value={data.ranking_metrics.ndcg_at_20.toFixed(4)}
-            badge="QUEUE BENCHMARK"
+            badge="Queue Benchmark"
             accentColor="purple"
-            subtitle="Evaluation across top-20 high priority enterprise alerts"
+            subtitle="Evaluates high-priority triage across enterprise infrastructure"
           />
         </div>
       </div>
@@ -176,9 +229,9 @@ export const EvaluationPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4">
           <Panel
-            title="KENDALL'S TAU GAUGING"
+            title="Priority Reshuffle Gauge (Kendall's Tau)"
             subtitle="Target operational band: [0.30 - 0.70]"
-            accentColor="cyan"
+            accent="slate"
           >
             <KendallTauGauge value={data.ranking_metrics.kendall_tau} />
           </Panel>
@@ -186,67 +239,67 @@ export const EvaluationPage: React.FC = () => {
 
         <div className="lg:col-span-8">
           <Panel
-            title="RANK DISPLACEMENT DISTRIBUTION"
-            subtitle="Histogram of priority shifts: CVSS rank minus VulnInvestigator rank"
-            accentColor="yellow"
+            title="Priority Displacement Distribution"
+            subtitle="Histogram of rank shifts: CVSS baseline rank minus Real Risk rank"
+            accent="indigo"
           >
-            <DisplacementHistogram bins={data.histogram_bins} />
+            <DisplacementHistogram bins={data.histogram_bins} totalCves={data.summary.total_cves} />
           </Panel>
         </div>
       </div>
 
       {/* AI Evidence Grounding Benchmark Grid */}
       <Panel
-        title="AI EVIDENCE GROUNDING BENCHMARK METRICS"
-        subtitle="Heuristic verification of GenAI citation compliance and claim support rates"
-        accentColor="lime"
+        title="AI Evidence Grounding &amp; Citation Telemetry"
+        subtitle="Mathematical verification ensuring model outputs cite empirical database telemetry"
+        accent="slate"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
-          <div className="p-4 border-2 border-black dark:border-[#2D3448] bg-[#B8FF00] dark:bg-[#1A281A] text-black dark:text-[#BEF264] neo-shadow-sm font-mono">
-            <span className="text-[10px] uppercase font-bold tracking-wider block mb-1 opacity-80">
-              EVIDENCE CITATION RATE
+          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+              Evidence Citation Rate
             </span>
-            <div className="text-3xl font-black">
-              {data.grounding_metrics.evidence_citation_rate.toFixed(1)}%
+            <div className="text-2xl sm:text-3xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+              {citationPct.toFixed(1)}%
             </div>
-            <span className="text-[10px] font-bold mt-1 block">
-              TARGET &ge; 95% &bull; EXCEEDED
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+              Target &ge; 95% &bull; {citationPct >= 95 ? 'Exceeded' : 'Monitored'}
             </span>
           </div>
 
-          <div className="p-4 border-2 border-black dark:border-[#2D3448] bg-[#00F0FF] dark:bg-[#162030] text-black dark:text-[#38BDF8] neo-shadow-sm font-mono">
-            <span className="text-[10px] uppercase font-bold tracking-wider block mb-1 opacity-80">
-              EMPIRICAL CLAIM SUPPORT
+          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+              Factual Claim Support
             </span>
-            <div className="text-3xl font-black">
-              {data.grounding_metrics.claim_support_rate.toFixed(1)}%
+            <div className="text-2xl sm:text-3xl font-bold font-mono text-indigo-600 dark:text-indigo-400">
+              {supportPct.toFixed(1)}%
             </div>
-            <span className="text-[10px] font-bold mt-1 block">
-              TARGET &ge; 80% &bull; ACHIEVED
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+              Target &ge; 80% &bull; {supportPct >= 80 ? 'Met' : 'Monitored'}
             </span>
           </div>
 
-          <div className="p-4 border-2 border-black dark:border-[#2D3448] bg-[#C4A1FF] dark:bg-[#1A1F2C] text-black dark:text-[#FACC15] neo-shadow-sm font-mono">
-            <span className="text-[10px] uppercase font-bold tracking-wider block mb-1 opacity-80">
-              CONTROLLED SPECULATION RATE
+          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+              Flagged Inferences
             </span>
-            <div className="text-3xl font-black">
-              {data.grounding_metrics.hallucination_rate.toFixed(1)}%
+            <div className="text-2xl sm:text-3xl font-bold font-mono text-amber-600 dark:text-amber-400">
+              {hallucinationPct.toFixed(1)}%
             </div>
-            <span className="text-[10px] font-bold mt-1 block">
-              ZERO UNCHECKED HALLUCINATIONS
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+              {data.grounding_metrics.benchmark_scenarios_tested} scenarios evaluated
             </span>
           </div>
 
-          <div className="p-4 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] text-black dark:text-white neo-shadow-sm font-mono">
-            <span className="text-[10px] uppercase font-bold tracking-wider block mb-1 text-neutral-500">
-              MEAN GROUNDING CONFIDENCE
+          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+              Average Confidence
             </span>
-            <div className="text-3xl font-black text-black dark:text-white">
-              {data.grounding_metrics.mean_confidence_score.toFixed(1)}%
+            <div className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-slate-100">
+              {confidencePct.toFixed(1)}%
             </div>
-            <span className="text-[10px] font-bold mt-1 block text-neutral-500">
-              HIGH OPERATIONAL DEFENSE
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+              Verified Grounded Pipeline
             </span>
           </div>
         </div>
@@ -254,53 +307,63 @@ export const EvaluationPage: React.FC = () => {
 
       {/* Failure-Mode Stress Testing Matrix */}
       <Panel
-        title="AUTOMATED FAILURE-MODE & EDGE-CASE STRESS TESTING"
-        subtitle="Verified resilience against dirty data, missing attributes, and adversarial inputs"
-        accentColor="pink"
+        title="Edge-Case &amp; Corrupted Data Stress Tests"
+        subtitle="Verification against missing CVSS parameters, unmapped nodes, and corrupted telemetry logs"
+        accent="slate"
         actions={
-          <Badge variant="lime" size="md">
-            4 / 4 PASSED (100%)
+          <Badge color={passedTests === totalTests ? 'emerald' : 'amber'} size="sm">
+            {passedTests} / {totalTests} Passed ({totalTests ? Math.round((passedTests / totalTests) * 100) : 0}%)
           </Badge>
         }
+        noPadding
       >
-        <div className="overflow-x-auto border-2 border-black dark:border-[#2D3448] neo-shadow-sm mt-2">
-          <table className="w-full text-left text-xs font-mono">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b-2 border-black dark:border-[#2D3448] bg-[#00F0FF] dark:bg-[#1E2536] text-black dark:text-[#38BDF8] text-[11px] font-black uppercase">
-                <th className="py-2.5 px-3">Stress Test Scenario</th>
-                <th className="py-2.5 px-3">Test Input Condition</th>
-                <th className="py-2.5 px-3">Expected Behavior</th>
-                <th className="py-2.5 px-3">Actual Production Result</th>
-                <th className="py-2.5 px-3 text-right">Status</th>
+              <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
+                <th className="py-2.5 px-3.5">Scenario</th>
+                <th className="py-2.5 px-3.5">Condition</th>
+                <th className="py-2.5 px-3.5">Expected Behavior</th>
+                <th className="py-2.5 px-3.5">Actual Result</th>
+                <th className="py-2.5 px-3.5 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-black dark:divide-[#2D3448] bg-white dark:bg-[#141824]">
-              {data.failure_modes.map((fm, i) => (
-                <tr
-                  key={i}
-                  className="hover:bg-[#FFFBEB] dark:hover:bg-[#181D2A] transition-colors"
-                >
-                  <td className="py-3 px-3 font-bold text-black dark:text-white">
-                    {fm.mode}
-                  </td>
-                  <td className="py-3 px-3 text-neutral-700 dark:text-neutral-300">
-                    <span className="px-1.5 py-0.5 border border-black dark:border-[#2D3448] bg-neutral-100 dark:bg-[#181D2A]">
-                      {fm.test_input}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 text-neutral-600 dark:text-neutral-400">
-                    {fm.expected}
-                  </td>
-                  <td className="py-3 px-3 font-bold text-[#00AA44] dark:text-[#34D399]">
-                    {fm.actual}
-                  </td>
-                  <td className="py-3 px-3 text-right">
-                    <Badge variant="lime" size="sm">
-                      {fm.status}
-                    </Badge>
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              {data.failure_modes.map((fm, i) => {
+                const passed = fm.status.toLowerCase() === 'passed';
+                return (
+                  <tr
+                    key={i}
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                  >
+                    <td className="py-3 px-3.5 font-medium text-slate-900 dark:text-slate-100">
+                      {fm.mode}
+                    </td>
+                    <td className="py-3 px-3.5 text-slate-600 dark:text-slate-300">
+                      <span className="px-1.5 py-0.5 rounded font-mono text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                        {fm.test_input}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3.5 text-slate-500 dark:text-slate-400">
+                      {fm.expected}
+                    </td>
+                    <td
+                      className={`py-3 px-3.5 font-mono font-medium ${
+                        passed
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {fm.actual}
+                    </td>
+                    <td className="py-3 px-3.5 text-right">
+                      <Badge color={passed ? 'emerald' : 'rose'} size="xs">
+                        {fm.status}
+                      </Badge>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

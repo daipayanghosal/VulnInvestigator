@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
 import {
-  FiCheckCircle,
-  FiExternalLink,
-  FiGlobe,
-  FiInfo,
-  FiLoader,
+  FiCheck,
+  FiDownloadCloud,
+  FiLink,
   FiPlus,
-  FiSearch,
   FiServer,
-  FiShield,
   FiX,
 } from 'react-icons/fi';
-import { Asset, RiskBand, Severity, Vulnerability } from '../types';
+import {
+  Asset,
+  ExternalApiEndpoints,
+  KevCatalogSummary,
+  RiskBand,
+  ScoringConfig,
+  Severity,
+  Vulnerability,
+} from '../types';
+import { matchVulnerabilityToAsset } from '../utils/assetMatcher';
+import { lookupCveFromExternalApis } from '../utils/catalogues';
 import { calculateFactorBreakdown, getRiskBand } from '../utils/scoring';
 import { Badge } from './common/Badge';
 import { Button } from './common/Button';
@@ -21,6 +27,9 @@ interface CustomCveModalProps {
   onClose: () => void;
   onAddCve: (vuln: Vulnerability) => void;
   assets: Asset[];
+  scoringConfig?: ScoringConfig;
+  endpoints?: ExternalApiEndpoints;
+  kevCatalog?: KevCatalogSummary | null;
 }
 
 export const CustomCveModal: React.FC<CustomCveModalProps> = ({
@@ -28,237 +37,342 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
   onClose,
   onAddCve,
   assets,
+  scoringConfig,
+  endpoints,
+  kevCatalog,
 }) => {
-  const [cveId, setCveId] = useState('');
-  const [cvssScore, setCvssScore] = useState(7.5);
-  const [severity, setSeverity] = useState<Severity>('HIGH');
-  const [inKev, setInKev] = useState(false);
-  const [selectedAssetId, setSelectedAssetId] = useState(assets[0]?.asset_id || 'SRV-WEB-001');
-  const [affectedProducts, setAffectedProducts] = useState('');
+  const [cveId, setCveId] = useState('CVE-2024-');
   const [description, setDescription] = useState('');
-  const [isFetchingNvd, setIsFetchingNvd] = useState(false);
-  const [nvdStatus, setNvdStatus] = useState<string | null>(null);
+  const [cvssScore, setCvssScore] = useState<number>(7.5);
+  const [cvssVector, setCvssVector] = useState('');
+  const [cvssSeverity, setCvssSeverity] = useState<Severity>('HIGH');
+  const [inKev, setInKev] = useState(false);
+  const [affectedProducts, setAffectedProducts] = useState('');
+  const [cweIds, setCweIds] = useState<string[]>([]);
+  const [epssScore, setEpssScore] = useState<number | undefined>(undefined);
+  const [epssPercentile, setEpssPercentile] = useState<number | undefined>(undefined);
+  const [publishedDate, setPublishedDate] = useState('');
+  const [kevRequiredAction, setKevRequiredAction] = useState('');
+  const [sourcesUsed, setSourcesUsed] = useState<string[]>([]);
+  const [selectedAssetId, setSelectedAssetId] = useState(() => assets[0]?.asset_id || '');
+  const [defaultDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [isFetchingApi, setIsFetchingApi] = useState(false);
+  const [lookupStatus, setLookupStatus] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const currentAsset = assets.find((a) => a.asset_id === selectedAssetId) || assets[0];
-  const breakdown = calculateFactorBreakdown(cvssScore, inKev, currentAsset);
-  const calculatedBand = getRiskBand(breakdown.total_score);
+  const matchedAsset = assets.find((a) => a.asset_id === selectedAssetId);
+  const breakdown = calculateFactorBreakdown(
+    { cvss_score: cvssScore, in_kev: inKev },
+    matchedAsset,
+    scoringConfig,
+  );
+  const liveRisk = breakdown.total_score;
+  const liveBand: RiskBand = getRiskBand(liveRisk, scoringConfig);
 
-  const handleFetchNvd = async () => {
-    if (!cveId.trim() || !cveId.toUpperCase().startsWith('CVE-')) {
-      setNvdStatus('Please enter a valid CVE ID format (e.g. CVE-2024-1234)');
+  const handleExternalLookup = async () => {
+    const clean = cveId.trim().toUpperCase();
+    if (!/^CVE-\d{4}-\d{4,}$/.test(clean)) {
+      setLookupStatus('ERROR: Invalid format (Expected e.g. CVE-2024-3400)');
       return;
     }
 
-    setIsFetchingNvd(true);
-    setNvdStatus('Querying NIST NVD API 2.0...');
+    setIsFetchingApi(true);
+    setLookupStatus(`Querying NVD v2, Live CISA KEV, FIRST EPSS, MITRE CVE.org, OSV & GitHub Advisories for ${clean}...`);
 
     try {
-      const formattedCve = cveId.trim().toUpperCase();
-      const res = await fetch(`https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${formattedCve}`);
-      if (!res.ok) throw new Error(`NVD returned HTTP ${res.status}`);
+      const record = await lookupCveFromExternalApis(clean, {
+        endpoints,
+        cachedKevSummary: kevCatalog,
+      });
 
-      const data = await res.json();
-      const item = data.vulnerabilities?.[0]?.cve;
-      if (!item) throw new Error('CVE record not found in NVD database.');
+      setCveId(record.cve_id);
+      if (record.description) setDescription(record.description);
+      if (record.cvss_score !== null) {
+        setCvssScore(record.cvss_score);
+      }
+      setCvssSeverity(record.cvss_severity);
+      if (record.cvss_vector) setCvssVector(record.cvss_vector);
+      if (record.affected_products) setAffectedProducts(record.affected_products);
+      setCweIds(record.cwe_ids);
+      setInKev(record.in_kev);
+      setEpssScore(record.epss_score);
+      setEpssPercentile(record.epss_percentile);
+      setPublishedDate(record.published_date);
+      setKevRequiredAction(record.kev_entry?.requiredAction || '');
+      setSourcesUsed(record.sources_used);
 
-      const metrics = item.metrics?.cvssMetricV31?.[0]?.cvssData || item.metrics?.cvssMetricV30?.[0]?.cvssData;
-      if (metrics) {
-        setCvssScore(metrics.baseScore);
-        setSeverity((metrics.baseSeverity || 'HIGH').toUpperCase() as Severity);
+      // Dynamically match best target asset from inventory metadata
+      const dynamicMatch = matchVulnerabilityToAsset(
+        {
+          affected_products: record.affected_products,
+          description: record.description,
+          vendor_project: record.kev_entry?.vendorProject,
+          product: record.kev_entry?.product,
+        },
+        assets,
+      );
+      if (dynamicMatch) {
+        setSelectedAssetId(dynamicMatch.asset_id);
       }
 
-      const desc = item.descriptions?.find((d: any) => d.lang === 'en')?.value || '';
-      setDescription(desc);
-      setNvdStatus('Successfully imported NIST NVD technical parameters!');
-    } catch (err: any) {
-      console.warn('NVD live fetch fallback:', err);
-      setDescription(`Manual investigation profile created for ${cveId.toUpperCase()}. Software flaw requiring security verification.`);
-      setNvdStatus('NVD live query timed out. Pre-filled standard baseline parameters for manual editing.');
+      const kevTag = record.in_kev ? 'CISA KEV ACTIVE' : 'Not in CISA KEV';
+      const epssTag =
+        typeof record.epss_score === 'number'
+          ? ` • EPSS ${(record.epss_score * 100).toFixed(1)}%`
+          : '';
+      const assetTag = dynamicMatch ? ` • Matched Asset ${dynamicMatch.asset_id}` : '';
+      setLookupStatus(
+        `SUCCESS [${record.sources_used.join(' + ')}]: CVSS ${
+          record.cvss_score !== null ? record.cvss_score.toFixed(1) : 'N/A'
+        } • ${kevTag}${epssTag}${assetTag}`,
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Network error';
+      setLookupStatus(`FALLBACK: ${msg} — Enter values manually below.`);
     } finally {
-      setIsFetchingNvd(false);
+      setIsFetchingApi(false);
     }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cveId.trim()) return;
+    const cleanId = cveId.trim().toUpperCase();
+    if (!cleanId) return;
+
+    const severityFromScore: Severity =
+      cvssSeverity !== 'UNKNOWN'
+        ? cvssSeverity
+        : cvssScore >= 9.0
+        ? 'CRITICAL'
+        : cvssScore >= 7.0
+        ? 'HIGH'
+        : cvssScore >= 4.0
+        ? 'MEDIUM'
+        : 'LOW';
 
     const newVuln: Vulnerability = {
-      cve_id: cveId.trim().toUpperCase(),
+      cve_id: cleanId,
       cvss_score: cvssScore,
-      cvss_severity: severity,
-      cvss_vector: 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H',
+      cvss_severity: severityFromScore,
+      cvss_vector: cvssVector || undefined,
       in_kev: inKev,
-      risk_score: breakdown.total_score,
-      risk_band: calculatedBand,
-      matched_asset_id: selectedAssetId,
+      risk_score: Number(liveRisk.toFixed(4)),
+      risk_band: liveBand,
+      matched_asset_id: matchedAsset?.asset_id || '',
       rank_cvss: 1,
       rank_contextual: 1,
       rank_displacement: 0,
-      description: description || `Ingested custom vulnerability ${cveId.trim().toUpperCase()}`,
-      affected_products: affectedProducts || 'Custom Enterprise Service',
-      published_date: new Date().toISOString().split('T')[0],
+      description:
+        description.trim() ||
+        `Analyst-ingested vulnerability ${cleanId} affecting ${affectedProducts || 'configured asset'}.`,
+      affected_products: affectedProducts.trim() || 'Unspecified Component',
+      cwe_ids: cweIds.length ? cweIds : undefined,
+      epss_score: epssScore,
+      epss_percentile: epssPercentile,
+      kev_required_action: kevRequiredAction || undefined,
+      sources_used: sourcesUsed.length ? sourcesUsed : ['Manual Entry'],
+      published_date: publishedDate || defaultDate,
     };
 
     onAddCve(newVuln);
     onClose();
   };
 
+  const bandColors: Record<RiskBand, string> = {
+    Critical: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40',
+    High: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-900/40',
+    Medium: 'bg-yellow-50 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-900/40',
+    Low: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40',
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-all overflow-y-auto">
-      <div className="w-full max-w-2xl border-3 border-black dark:border-[#2D3448] bg-[#F7F6F2] dark:bg-[#141824] neo-shadow-xl overflow-hidden animate-in zoom-in-95 duration-100 my-8">
-        {/* Title Bar */}
-        <div className="px-4 py-3 bg-[#00F0FF] dark:bg-[#181E2C] text-black dark:text-[#E2E8F0] border-b-2 border-black dark:border-[#2D3448] flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <div className="w-6 h-6 bg-black dark:bg-[#38BDF8] text-[#00F0FF] dark:text-black border border-black flex items-center justify-center neo-shadow-sm font-mono font-bold text-xs">
-              <FiPlus className="w-3.5 h-3.5 stroke-[3]" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4 overflow-y-auto">
+      <div className="relative w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl my-8 overflow-hidden animate-in zoom-in-95 duration-100">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center space-x-2.5">
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <FiDownloadCloud className="w-4 h-4" />
             </div>
-            <span className="font-mono font-black text-sm uppercase tracking-tight">
-              INGEST CUSTOM VULNERABILITY // RISK ENGINE
-            </span>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Look Up or Ingest Vulnerability
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Query NVD, CISA KEV, EPSS &amp; FIRST catalogues or define custom flaw
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="neo-btn w-6 h-6 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#202738] text-black dark:text-white flex items-center justify-center font-mono font-bold text-xs hover:bg-[#FF5376] hover:text-white"
+            aria-label="Close modal"
+            className="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
           >
-            <FiX className="w-3.5 h-3.5" />
+            <FiX className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Content Form */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 text-xs font-mono">
-          {/* CVE Input & NVD Fetch */}
-          <div>
-            <label className="block font-bold uppercase text-black dark:text-white mb-1">
-              1. Vulnerability Identifier (CVE ID)
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs">
+          <div className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
+            <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+              1. Enter CVE Identifier (NVD, CISA KEV &amp; EPSS Live Query)
             </label>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={cveId}
                 onChange={(e) => setCveId(e.target.value)}
-                placeholder="CVE-2024-XXXX"
-                className="flex-1 px-3 py-2 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#11141D] text-black dark:text-[#E2E8F0] uppercase font-bold neo-shadow-sm focus:outline-none focus:bg-[#F5EEFF] dark:focus:bg-[#181D29]"
-                required
+                placeholder="e.g. CVE-2024-3400 or CVE-2021-44228"
+                className="flex-1 px-3 py-2 text-xs font-mono font-medium uppercase rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               <Button
                 type="button"
                 variant="primary"
-                size="sm"
-                icon={isFetchingNvd ? <FiLoader className="w-3.5 h-3.5 animate-spin" /> : <FiSearch className="w-3.5 h-3.5" />}
-                onClick={handleFetchNvd}
-                disabled={isFetchingNvd}
+                onClick={handleExternalLookup}
+                isLoading={isFetchingApi}
+                icon={<FiLink className="w-3.5 h-3.5" />}
+                className="shrink-0"
               >
-                {isFetchingNvd ? 'QUERYING...' : 'FETCH NVD'}
+                Look Up CVE Details
               </Button>
             </div>
-            {nvdStatus && (
-              <p className="mt-1.5 text-[11px] font-bold text-[#0071E3] dark:text-[#38BDF8]">
-                &gt; {nvdStatus}
+            {lookupStatus && (
+              <p className="mt-2 text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+                &bull; {lookupStatus}
               </p>
             )}
           </div>
 
-          {/* Grid: CVSS Score & KEV Toggle */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t-2 border-black/10 dark:border-white/10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="font-bold uppercase text-black dark:text-white">
-                  2. CVSS v3.1 Base Score: <span className="bg-[#C4A1FF] text-black px-1.5 py-0.2 border border-black">{cvssScore.toFixed(1)}</span>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  CVSS v3 Base Score
                 </label>
+                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                  {cvssScore.toFixed(1)} / 10.0
+                </span>
               </div>
               <input
                 type="range"
-                min="0.0"
-                max="10.0"
+                min="0"
+                max="10"
                 step="0.1"
                 value={cvssScore}
-                onChange={(e) => {
-                  const val = parseFloat(e.target.value);
-                  setCvssScore(val);
-                  if (val >= 9.0) setSeverity('CRITICAL');
-                  else if (val >= 7.0) setSeverity('HIGH');
-                  else if (val >= 4.0) setSeverity('MEDIUM');
-                  else setSeverity('LOW');
-                }}
-                className="w-full accent-black dark:accent-white cursor-pointer"
+                onChange={(e) => setCvssScore(Number(e.target.value))}
+                className="w-full accent-indigo-600 cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-neutral-500 mt-1 font-bold">
-                <span>0.0 (NONE)</span>
-                <span>4.0 (MED)</span>
-                <span>7.0 (HIGH)</span>
-                <span>10.0 (CRIT)</span>
+              <div className="flex justify-between text-[10px] text-slate-400 font-medium mt-1">
+                <span>0.0 (None)</span>
+                <span>5.0 (Med)</span>
+                <span>10.0 (Crit)</span>
               </div>
+            </div>
+
+            <div className="flex flex-col justify-between">
+              <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+                CISA KEV Exploitation Status
+              </label>
+              <button
+                type="button"
+                onClick={() => setInKev(!inKev)}
+                className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  inKev
+                    ? 'border-rose-300 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                <span>{inKev ? 'Listed in CISA KEV (+Active Weight)' : 'Not in CISA KEV (0.0)'}</span>
+                {inKev && <FiCheck className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 flex items-center space-x-1">
+                <FiServer className="w-3 h-3" />
+                <span>Target Host Asset</span>
+              </label>
+              <select
+                value={selectedAssetId}
+                onChange={(e) => setSelectedAssetId(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+              >
+                <option value="">Unmapped Asset (Conservative)</option>
+                {assets.map((a) => (
+                  <option key={a.asset_id} value={a.asset_id}>
+                    {a.asset_id} &bull; {a.hostname} (Tier {a.criticality.toUpperCase()})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
-              <label className="block font-bold uppercase text-black dark:text-white mb-1">
-                3. Active CISA KEV Weaponization
+              <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 block">
+                Affected Software Component
               </label>
-              <div className="flex items-center space-x-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setInKev(!inKev)}
-                  className={`neo-btn flex-1 py-2 px-3 border-2 border-black dark:border-[#2D3448] font-bold flex items-center justify-center space-x-2 ${
-                    inKev
-                      ? 'bg-[#FF5376] dark:bg-[#E11D48] text-white neo-shadow-sm'
-                      : 'bg-white dark:bg-[#11141D] text-black dark:text-[#E2E8F0] hover:bg-neutral-100 dark:hover:bg-[#181D29]'
-                  }`}
-                >
-                  <FiShield className="w-3.5 h-3.5" />
-                  <span>{inKev ? 'WEAPONIZED IN WILD (+0.30)' : 'NO EXPLOIT OBSERVED (0.0)'}</span>
-                </button>
-              </div>
+              <input
+                type="text"
+                value={affectedProducts}
+                onChange={(e) => setAffectedProducts(e.target.value)}
+                placeholder="Vendor, Product or CPE"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none"
+              />
             </div>
           </div>
 
-          {/* Target Asset Assignment */}
-          <div className="pt-2 border-t-2 border-black/10 dark:border-white/10">
-            <label className="block font-bold uppercase text-black dark:text-white mb-1">
-              4. Target Enterprise Asset Node
+          <div>
+            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 block">
+              Vulnerability Description
             </label>
-            <select
-              value={selectedAssetId}
-              onChange={(e) => setSelectedAssetId(e.target.value)}
-              className="w-full px-3 py-2 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#11141D] text-black dark:text-[#E2E8F0] font-bold neo-shadow-sm focus:outline-none"
-            >
-              {assets.map((a) => (
-                <option key={a.asset_id} value={a.asset_id}>
-                  {a.hostname} [{a.asset_id}] &bull; Tier {a.criticality.toUpperCase()} &bull; Zone: {a.exposure.toUpperCase()}
-                </option>
-              ))}
-            </select>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Summary of flaw mechanism, affected service, or attack vector..."
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none leading-relaxed"
+            />
           </div>
 
-          {/* Live Contextual Math Calculation Preview Strip */}
-          <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#C4A1FF] dark:bg-[#181D2A] text-black dark:text-[#E2E8F0] neo-shadow-sm space-y-1">
-            <div className="flex items-center justify-between font-bold">
-              <span>REAL-TIME VULNINVESTIGATOR SCORE:</span>
-              <span className="text-base font-black px-2 py-0.5 bg-black dark:bg-[#FACC15] text-[#C4A1FF] dark:text-black border border-black">
-                {breakdown.total_score.toFixed(3)} [{calculatedBand.toUpperCase()}]
+          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">
+                Calculated Operational Risk
+              </span>
+              <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                {matchedAsset ? `${matchedAsset.criticality} Criticality &bull; ${matchedAsset.exposure.replace('_', ' ')}` : 'Default unmapped posture'}
+                {typeof epssScore === 'number' && ` &bull; EPSS ${(epssScore * 100).toFixed(2)}%`}
               </span>
             </div>
-            <p className="text-[11px] text-black/80 dark:text-neutral-400 font-medium">
-              S_ctx = (0.35 &times; {breakdown.cvss_val.toFixed(1)}/10) + (0.30 &times; {inKev ? '1.0' : '0.0'}) + (0.20 &times; {breakdown.crit_score.toFixed(2)}) + (0.15 &times; {breakdown.expo_score.toFixed(2)})
-            </p>
+            <div className="flex items-center space-x-2.5">
+              <span className="text-lg font-mono font-bold text-slate-900 dark:text-slate-100">
+                {liveRisk.toFixed(3)}
+              </span>
+              <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${bandColors[liveBand]}`}>
+                {liveBand}
+              </span>
+            </div>
           </div>
 
-          {/* Form Actions */}
-          <div className="flex items-center justify-end space-x-2 pt-3 border-t-2 border-black dark:border-[#2D3448]">
-            <Button type="button" variant="secondary" size="md" onClick={onClose}>
-              CANCEL
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              icon={<FiCheckCircle className="w-4 h-4" />}
-            >
-              INJECT INTO ACTIVE QUEUE
-            </Button>
+          <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+            <Badge color="slate" size="xs">
+              Live Risk Scoring
+            </Badge>
+            <div className="flex items-center space-x-2">
+              <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                icon={<FiPlus className="w-3.5 h-3.5" />}
+              >
+                Add to Dashboard
+              </Button>
+            </div>
           </div>
         </form>
       </div>

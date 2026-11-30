@@ -1,12 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
-  FiAlertCircle,
   FiArrowDownRight,
-  FiArrowRight,
   FiArrowUpRight,
   FiBarChart2,
   FiCheckCircle,
-  FiFilter,
   FiPlus,
   FiSearch,
   FiSliders,
@@ -70,201 +67,211 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
   }, [filteredVulns]);
 
   const bandBadges: Record<RiskBand, { color: BadgeColor; label: string }> = {
-    Critical: { color: 'pink', label: 'CRITICAL' },
-    High: { color: 'orange', label: 'HIGH' },
-    Medium: { color: 'yellow', label: 'MEDIUM' },
-    Low: { color: 'lime', label: 'LOW' },
+    Critical: { color: 'rose', label: 'Critical' },
+    High: { color: 'amber', label: 'High' },
+    Medium: { color: 'yellow', label: 'Medium' },
+    Low: { color: 'emerald', label: 'Low' },
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-150 font-mono">
+    <div className="space-y-6 animate-in fade-in duration-150">
       {/* Page Title & Ingest Button */}
-      <div className="border-b-2 sm:border-b-[3px] border-black dark:border-[#2D3448] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1">
-            <span className="font-bold text-xs uppercase bg-[#00F0FF] dark:bg-[#0284C7] text-black dark:text-white px-2 py-0.5 border border-black dark:border-[#2D3448] neo-shadow-sm">
-              COMPARATIVE MATRIX
+          <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
+            <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
+              Priority Matrix
             </span>
-            <span className="text-xs text-neutral-500">// CVSS vs VULNINVESTIGATOR</span>
+            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">CVSS vs Real-World Risk</span>
           </div>
-          <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-black dark:text-white uppercase">
-            Vulnerability Prioritization &amp; Rankings
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Vulnerability Priority Rankings
           </h1>
-          <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1 font-sans">
-            Head-to-head empirical comparison: Static CVSS vendor severity vs. contextual multi-factor risk scores.
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
+            Compare static lab severity (CVSS) against dynamic real-world exposure. See which flaws escalate due to active in-the-wild exploitation and which drop safely behind internal isolation.
           </p>
         </div>
 
         <Button
           variant="primary"
           size="md"
-          icon={<FiPlus className="w-4 h-4 stroke-[3]" />}
+          icon={<FiPlus className="w-4 h-4" />}
           onClick={onOpenCustomCveModal}
         >
-          INGEST CUSTOM CVE
+          Add / Look Up CVE
         </Button>
       </div>
 
       {/* Non-Technical Guide */}
-      <ExecutiveGuide title="Evaluator Guide: Understanding Comparative Prioritization Divergence">
-        <div className="space-y-3 font-sans">
-          <div>
-            <h4 className="font-mono font-bold text-sm text-black dark:text-white uppercase mb-1">
-              Why Two Distinct Prioritization Tables?
-            </h4>
-            <p className="text-neutral-700 dark:text-neutral-300">
-              <strong>Left Table (CVSS Baseline):</strong> Traditional vendor rating evaluating code flaws in isolation. High scores are distributed liberally without regard for deployment context.
-            </p>
-            <p className="text-neutral-700 dark:text-neutral-300 mt-1">
-              <strong>Right Table (Contextual Risk):</strong> Real enterprise risk incorporating active threat exploitation (CISA KEV), corporate asset importance, and perimeter network exposure.
-            </p>
+      <ExecutiveGuide title="Quick Guide: Interpreting the Priority Shift">
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm leading-relaxed">
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                Baseline (Raw CVSS):
+              </span>
+              <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                Vendor severity evaluated in lab isolation. Over half of all public CVEs are tagged High or Critical regardless of whether any exploit exists, causing widespread alert fatigue.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                Re-Ranked (Real Risk):
+              </span>
+              <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                Operational triage incorporating CISA KEV exploitation records, internet-facing exposure, and asset business criticality to ensure remediation targets active threats first.
+              </p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 font-mono text-xs">
-            <div className="p-3 border-2 border-black dark:border-white bg-[#FFF1F2] dark:bg-[#251317] neo-shadow-sm">
-              <div className="font-bold flex items-center space-x-1 mb-1 text-[#FF5376] dark:text-[#FB7185]">
-                <FiArrowUpRight className="w-4 h-4 stroke-[3]" />
-                <span className="uppercase">Escalations (+ Shifts): Critical Perimeter Threats</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs">
+            <div className="p-3 rounded-lg border border-rose-200/80 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20">
+              <div className="font-semibold flex items-center space-x-1.5 mb-1 text-rose-700 dark:text-rose-400">
+                <FiArrowUpRight className="w-4 h-4" />
+                <span>Escalated (+ Shifts): Active Threats</span>
               </div>
-              <p className="text-[11px] text-neutral-700 dark:text-neutral-300 font-sans">
-                Vulnerabilities with moderate vendor scores (e.g. CVSS 5.5) under active in-the-wild exploitation on public internet gateways escalated to top triage queues.
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                Flaws with moderate CVSS (e.g. 5.5) actively weaponized in the wild against public edge gateways shoot directly to urgent remediation priority.
               </p>
             </div>
 
-            <div className="p-3 border-2 border-black dark:border-white bg-[#F0FDF4] dark:bg-[#122418] neo-shadow-sm">
-              <div className="font-bold flex items-center space-x-1 mb-1 text-emerald-700 dark:text-emerald-400">
-                <FiArrowDownRight className="w-4 h-4 stroke-[3]" />
-                <span className="uppercase">De-escalations (&minus; Shifts): Deprioritized Lab Flaws</span>
+            <div className="p-3 rounded-lg border border-emerald-200/80 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20">
+              <div className="font-semibold flex items-center space-x-1.5 mb-1 text-emerald-700 dark:text-emerald-400">
+                <FiArrowDownRight className="w-4 h-4" />
+                <span>Deprioritized (&minus; Shifts): Isolated Assets</span>
               </div>
-              <p className="text-[11px] text-neutral-700 dark:text-neutral-300 font-sans">
-                Flaws with alarming vendor scores (e.g. CVSS 9.8) on offline testbeds with zero wild exploits de-escalated to save hundreds of wasted engineering hours.
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                Severe CVSS 9.8 bugs residing on offline internal hosts with zero weaponization records drop down, preventing wasted engineering hours.
               </p>
             </div>
           </div>
         </div>
       </ExecutiveGuide>
 
-      {/* Neobrutalist Tactical Filter & Search Ribbon */}
-      <div className="border-2 sm:border-[2.5px] border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] p-3 sm:p-4 neo-shadow flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      {/* Filter & Search Ribbon */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3 sm:p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Search Input */}
         <div className="relative flex-1">
-          <FiSearch className="w-4 h-4 absolute left-3 top-3 text-neutral-500" />
+          <FiSearch className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="FILTER BY CVE ID, ASSET NAME, OR TECH KEYWORD..."
-            className="w-full pl-9 pr-3 py-2 text-xs font-bold border-2 border-black dark:border-[#2D3448] bg-neutral-50 dark:bg-[#11141D] text-black dark:text-[#E2E8F0] uppercase neo-shadow-sm focus:outline-none focus:bg-[#F5EEFF] dark:focus:bg-[#181D29]"
+            placeholder="Search CVE ID (e.g. CVE-2024-3094), asset ID, or keyword..."
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
           />
         </div>
 
         {/* Filter Controls */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs">
           {/* Risk Band Select */}
-          <div className="flex items-center space-x-1">
-            <span className="font-bold text-neutral-600 dark:text-neutral-400">BAND:</span>
+          <div className="flex items-center space-x-1.5">
+            <span className="font-medium text-slate-500 dark:text-slate-400">Band:</span>
             <select
               value={selectedBand}
               onChange={(e) => setSelectedBand(e.target.value)}
-              className="px-2.5 py-1.5 text-xs font-bold border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#181D29] text-black dark:text-[#E2E8F0] neo-shadow-sm focus:outline-none"
+              className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
             >
-              <option value="All">ALL BANDS</option>
-              <option value="Critical">CRITICAL ONLY</option>
-              <option value="High">HIGH ONLY</option>
-              <option value="Medium">MEDIUM ONLY</option>
-              <option value="Low">LOW ONLY</option>
+              <option value="All">All Bands</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
             </select>
           </div>
 
           {/* KEV Filter Segmented Buttons */}
-          <div className="flex items-center p-0.5 border-2 border-black dark:border-[#2D3448] bg-neutral-100 dark:bg-[#121622] neo-shadow-sm gap-1">
+          <div className="flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 gap-0.5">
             <button
               type="button"
               onClick={() => setKevFilter('all')}
-              className={`neo-btn px-2.5 py-1 text-[11px] font-bold border transition-all ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
                 kevFilter === 'all'
-                  ? 'bg-black text-white dark:bg-[#202738] dark:text-[#E2E8F0] dark:border-[#38425C] border-black neo-shadow-sm'
-                  : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              ALL
+              All
             </button>
             <button
               type="button"
               onClick={() => setKevFilter('in_kev')}
-              className={`neo-btn px-2.5 py-1 text-[11px] font-bold border transition-all ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
                 kevFilter === 'in_kev'
-                  ? 'bg-[#FF5376] dark:bg-[#E11D48] text-white border-black dark:border-transparent neo-shadow-sm'
-                  : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              IN KEV ONLY
+              In KEV Only
             </button>
             <button
               type="button"
               onClick={() => setKevFilter('not_in_kev')}
-              className={`neo-btn px-2.5 py-1 text-[11px] font-bold border transition-all ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all cursor-pointer ${
                 kevFilter === 'not_in_kev'
-                  ? 'bg-[#B8FF00] dark:bg-[#65A30D] text-black dark:text-white border-black dark:border-transparent neo-shadow-sm'
-                  : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              NOT IN KEV
+              Not in KEV
             </button>
           </div>
         </div>
       </div>
 
-      <div className="text-xs text-neutral-600 dark:text-neutral-400 px-1 font-mono">
-        Showing <strong className="text-black dark:text-white">{filteredVulns.length.toLocaleString()}</strong> of {vulnerabilities.length.toLocaleString()} vulnerabilities matching active filter criteria.
+      <div className="text-xs text-slate-500 dark:text-slate-400 px-1">
+        Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredVulns.length.toLocaleString()}</strong> of {vulnerabilities.length.toLocaleString()} vulnerabilities matching active criteria.
       </div>
 
       {/* Side-by-Side Dual Table View */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Left Table: CVSS Baseline Ranking */}
         <Panel
-          title="CVSS Baseline Ranking"
-          subtitle="Vendor severity calculated in laboratory isolation"
-          icon={<FiBarChart2 className="w-4 h-4 text-black dark:text-white" />}
-          accent="zinc"
-          badge={<Badge color="zinc" size="xs">TOP 20 CVSS</Badge>}
+          title="Raw CVSS Baseline (Lab Theory)"
+          subtitle="Vendor severity calculated in sterile laboratory isolation"
+          icon={<FiBarChart2 className="w-4 h-4 text-slate-500" />}
+          accent="slate"
+          badge={<Badge color="slate" size="xs">Top 20 CVSS</Badge>}
           noPadding
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-neutral-100 dark:bg-[#1C1C24] border-b-2 border-black dark:border-white text-[10px] uppercase text-black dark:text-white">
-                  <th className="py-2.5 px-3 font-bold">Rank</th>
-                  <th className="py-2.5 px-3 font-bold">CVE Identifier</th>
-                  <th className="py-2.5 px-3 font-bold">CVSS Base</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Inspect</th>
+                <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <th className="py-2.5 px-3.5">Rank</th>
+                  <th className="py-2.5 px-3.5">CVE Identifier</th>
+                  <th className="py-2.5 px-3.5">CVSS Base</th>
+                  <th className="py-2.5 px-3.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-black/10 dark:divide-white/10">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
                 {cvssTop20.map((v, i) => (
                   <tr
                     key={v.cve_id}
-                    className="hover:bg-neutral-100 dark:hover:bg-[#1A1A22] transition-colors"
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
                   >
-                    <td className="py-2.5 px-3 font-bold text-neutral-500">
-                      <span className="px-1.5 py-0.2 bg-neutral-200 dark:bg-neutral-800 text-black dark:text-white border border-black dark:border-zinc-500 inline-block text-[10px]">
-                        #{i + 1}
-                      </span>
+                    <td className="py-2.5 px-3.5 font-medium text-slate-400">
+                      <span className="tabular-nums">#{i + 1}</span>
                     </td>
-                    <td className="py-2.5 px-3 font-bold text-black dark:text-white">
+                    <td className="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-slate-100">
                       {v.cve_id}
                     </td>
-                    <td className="py-2.5 px-3">
-                      <span className="font-bold">{v.cvss_score.toFixed(1)}</span>
-                      <span className="text-[10px] text-neutral-500 ml-1">({v.cvss_severity})</span>
+                    <td className="py-2.5 px-3.5">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                        {v.cvss_score.toFixed(1)}
+                      </span>
+                      <span className="text-[11px] text-slate-400 ml-1.5 font-sans">
+                        ({v.cvss_severity})
+                      </span>
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-3.5 text-right font-sans">
                       <button
                         type="button"
                         onClick={() => onSelectCve(v.cve_id)}
-                        className="neo-btn px-2 py-0.5 text-[11px] font-bold bg-white text-black border border-black hover:bg-[#C4A1FF]"
+                        className="px-2.5 py-1 text-xs font-medium rounded-md text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >
-                        SELECT
+                        Inspect
                       </button>
                     </td>
                   </tr>
@@ -276,60 +283,58 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
 
         {/* Right Table: Contextual Risk Ranking */}
         <Panel
-          title="Contextual Risk Ranking"
-          subtitle="Multi-factor score: CVSS + CISA KEV + Asset + Exposure"
-          icon={<FiCheckCircle className="w-4 h-4 text-black" />}
-          accent="yellow"
-          badge={<Badge color="yellow" size="xs">TOP 20 RE-RANKED</Badge>}
+          title="Real Risk Priority (In Production)"
+          subtitle="Multi-factor score: CVSS + CISA KEV + Server Value + Exposure"
+          icon={<FiCheckCircle className="w-4 h-4 text-indigo-500" />}
+          accent="indigo"
+          badge={<Badge color="indigo" size="xs">Top 20 Operational</Badge>}
           noPadding
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs font-mono">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-neutral-100 dark:bg-[#1C1C24] border-b-2 border-black dark:border-white text-[10px] uppercase text-black dark:text-white">
-                  <th className="py-2.5 px-3 font-bold">Rank</th>
-                  <th className="py-2.5 px-3 font-bold">CVE Identifier</th>
-                  <th className="py-2.5 px-3 font-bold">Score</th>
-                  <th className="py-2.5 px-3 font-bold">Band</th>
-                  <th className="py-2.5 px-3 font-bold text-right">Inspect</th>
+                <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  <th className="py-2.5 px-3.5">Rank</th>
+                  <th className="py-2.5 px-3.5">CVE Identifier</th>
+                  <th className="py-2.5 px-3.5">Score</th>
+                  <th className="py-2.5 px-3.5">Band</th>
+                  <th className="py-2.5 px-3.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-black/10 dark:divide-white/10">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
                 {contextualTop20.map((v, i) => (
                   <tr
                     key={v.cve_id}
-                    className="hover:bg-[#F5EEFF] dark:hover:bg-[#1E1E26] transition-colors"
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
                   >
-                    <td className="py-2.5 px-3 font-bold">
-                      <span className="px-1.5 py-0.2 bg-[#C4A1FF] text-black border border-black inline-block text-[10px]">
-                        #{i + 1}
-                      </span>
+                    <td className="py-2.5 px-3.5 font-medium text-slate-400">
+                      <span className="tabular-nums">#{i + 1}</span>
                     </td>
-                    <td className="py-2.5 px-3 font-bold text-black dark:text-white">
+                    <td className="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-slate-100">
                       <div className="flex items-center space-x-1.5">
                         <span>{v.cve_id}</span>
                         {v.in_kev && (
-                          <Badge color="pink" size="xs">
+                          <Badge color="rose" size="xs">
                             KEV
                           </Badge>
                         )}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 font-black text-black dark:text-white">
+                    <td className="py-2.5 px-3.5 font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
                       {v.risk_score.toFixed(3)}
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-2.5 px-3.5 font-sans">
                       <Badge color={bandBadges[v.risk_band].color} size="xs">
-                        {v.risk_band}
+                        {bandBadges[v.risk_band].label}
                       </Badge>
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-3.5 text-right font-sans">
                       <button
                         type="button"
                         onClick={() => onSelectCve(v.cve_id)}
-                        className="neo-btn px-2 py-0.5 text-[11px] font-bold bg-[#00F0FF] text-black border border-black hover:bg-[#38F4FF]"
+                        className="px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer"
                       >
-                        INVESTIGATE
+                        Investigate
                       </button>
                     </td>
                   </tr>
@@ -342,81 +347,87 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
 
       {/* Top 20 Displacements Matrix Table */}
       <Panel
-        title="Top Priority Queue Displacements (Δ = Rank_CVSS − Rank_Contextual)"
-        subtitle="Vulnerabilities experiencing the greatest reallocation of enterprise remediation priority"
-        icon={<FiSliders className="w-4 h-4 text-black" />}
-        accent="cyan"
-        badge={<Badge color="cyan" size="xs">N = 8,328</Badge>}
+        title="Key Priority Shifts (Displacement vs CVSS)"
+        subtitle="Vulnerabilities exhibiting maximum divergence from standard CVSS baseline"
+        icon={<FiSliders className="w-4 h-4 text-slate-500" />}
+        accent="slate"
+        badge={<Badge color="slate" size="xs">{`N = ${vulnerabilities.length.toLocaleString()} CVEs`}</Badge>}
         noPadding
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-neutral-100 dark:bg-[#1C1C24] border-b-2 border-black dark:border-white text-[10px] uppercase text-black dark:text-white">
-                <th className="py-2.5 px-3 font-bold">CVE Identifier</th>
-                <th className="py-2.5 px-3 font-bold">CVSS (Rank)</th>
-                <th className="py-2.5 px-3 font-bold">Contextual Score (Rank)</th>
-                <th className="py-2.5 px-3 font-bold">Priority Shift (Δ)</th>
-                <th className="py-2.5 px-3 font-bold">Operational Context</th>
-                <th className="py-2.5 px-3 font-bold text-right">Action</th>
+              <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="py-2.5 px-3.5">CVE Identifier</th>
+                <th className="py-2.5 px-3.5">CVSS (Rank)</th>
+                <th className="py-2.5 px-3.5">Real Risk (Rank)</th>
+                <th className="py-2.5 px-3.5">Shift</th>
+                <th className="py-2.5 px-3.5">Operational Driver</th>
+                <th className="py-2.5 px-3.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-black/10 dark:divide-white/10">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
               {topDisplacements.map((v) => {
                 const isEsc = v.rank_displacement > 0;
                 const isDeesc = v.rank_displacement < 0;
                 return (
                   <tr
                     key={v.cve_id}
-                    className="hover:bg-[#F5EEFF] dark:hover:bg-[#1E1E26] transition-colors"
+                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
                   >
-                    <td className="py-2.5 px-3 font-bold text-black dark:text-white">
+                    <td className="py-2.5 px-3.5 font-semibold text-slate-900 dark:text-slate-100">
                       {v.cve_id}
                     </td>
-                    <td className="py-2.5 px-3">
-                      <span className="font-bold">{v.cvss_score.toFixed(1)}</span>
-                      <span className="text-[10px] text-neutral-500 ml-1">(#{v.rank_cvss})</span>
+                    <td className="py-2.5 px-3.5">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                        {v.cvss_score.toFixed(1)}
+                      </span>
+                      <span className="text-[11px] text-slate-400 ml-1 tabular-nums">
+                        (#{v.rank_cvss})
+                      </span>
                     </td>
-                    <td className="py-2.5 px-3">
-                      <span className="font-bold text-black dark:text-white">
+                    <td className="py-2.5 px-3.5">
+                      <span className="font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
                         {v.risk_score.toFixed(3)}
                       </span>
-                      <span className="text-[10px] text-neutral-500 ml-1">(#{v.rank_contextual})</span>
+                      <span className="text-[11px] text-slate-400 ml-1 tabular-nums">
+                        (#{v.rank_contextual})
+                      </span>
                     </td>
-                    <td className="py-2.5 px-3">
+                    <td className="py-2.5 px-3.5">
                       <span
-                        className={`inline-flex items-center space-x-1 font-bold px-2 py-0.5 border border-black text-[11px] ${
+                        className={`inline-flex items-center space-x-1 font-medium px-2 py-0.5 rounded-full text-[11px] tabular-nums ${
                           isEsc
-                            ? 'bg-[#FF5376] text-white'
+                            ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/40'
                             : isDeesc
-                            ? 'bg-[#00F0FF] text-black'
-                            : 'bg-neutral-200 text-black'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/40'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                         }`}
                       >
                         {isEsc ? (
-                          <FiArrowUpRight className="w-3.5 h-3.5 stroke-[3]" />
+                          <FiArrowUpRight className="w-3 h-3" />
                         ) : isDeesc ? (
-                          <FiArrowDownRight className="w-3.5 h-3.5 stroke-[3]" />
+                          <FiArrowDownRight className="w-3 h-3" />
                         ) : null}
                         <span>
-                          {v.rank_displacement > 0 ? `+${v.rank_displacement}` : v.rank_displacement}
+                          {v.rank_displacement > 0 ? `+${v.rank_displacement}` : v.rank_displacement} spots
                         </span>
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-[11px] text-neutral-700 dark:text-neutral-300 font-sans">
+                    <td className="py-2.5 px-3.5 text-xs text-slate-600 dark:text-slate-400 font-sans max-w-sm truncate">
                       {isEsc
-                        ? `Elevated urgency: weaponized in KEV on asset ${v.matched_asset_id}.`
+                        ? `Urgent: Actively exploited in the wild on ${v.matched_asset_id}.`
                         : isDeesc
-                        ? `De-escalated false alarm: internal placement with zero wild weaponization.`
-                        : 'Identical priority standing.'}
+                        ? `Deprioritized: Internal asset with no weaponized exploits.`
+                        : 'Identical standing.'}
                     </td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-2.5 px-3.5 text-right font-sans">
                       <button
                         type="button"
                         onClick={() => onSelectCve(v.cve_id)}
-                        className="neo-btn px-2 py-0.5 text-[11px] font-bold bg-[#C4A1FF] text-black border border-black hover:bg-[#D4B8FF]"
+                        className="px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer"
                       >
-                        INVESTIGATE
+                        Investigate
                       </button>
                     </td>
                   </tr>

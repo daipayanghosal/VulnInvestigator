@@ -56,7 +56,6 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
   return (
     <div className={`prose-sm max-w-none text-xs text-black dark:text-neutral-200 ${className}`}>
       <ReactMarkdown
-        children={preprocessUnsupported(content)}
         components={{
           code({ className: codeClassName, children, ...props }: any) {
             const rawString = String(children);
@@ -85,7 +84,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
             if (grammar) {
               try {
                 highlightedHtml = Prism.highlight(cleanCode, grammar, prismId);
-              } catch (e) {
+              } catch {
                 highlightedHtml = cleanCode;
               }
             }
@@ -187,7 +186,9 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
             return <li className="pl-0.5 leading-relaxed font-sans">{children}</li>;
           },
         }}
-      />
+      >
+        {preprocessUnsupported(content)}
+      </ReactMarkdown>
     </div>
   );
 };

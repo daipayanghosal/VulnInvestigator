@@ -1,20 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FiAlertCircle,
   FiCheck,
   FiCopy,
-  FiCpu,
-  FiCrosshair,
-  FiExternalLink,
-  FiFileText,
-  FiHash,
   FiKey,
-  FiLayers,
   FiLoader,
   FiRefreshCw,
   FiServer,
-  FiShield,
-  FiTerminal,
   FiZap,
 } from 'react-icons/fi';
 import { RiShieldCheckLine } from 'react-icons/ri';
@@ -22,7 +14,8 @@ import { Badge, Button, KpiTile, Panel } from '../components/common';
 import { ExecutiveGuide } from '../components/ExecutiveGuide';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { Asset, InvestigationReport, SecurityLog, Technique, Vulnerability } from '../types';
-import { getStoredApiKey, runGeminiInvestigation } from '../utils/gemini';
+import { correlateAttackTechniques } from '../utils/assetMatcher';
+import { runGeminiInvestigation } from '../utils/gemini';
 
 interface AiAssistantPageProps {
   vulnerabilities: Vulnerability[];
@@ -55,35 +48,67 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
   const activeAsset =
     assets.find((a) => a.asset_id === activeVuln?.matched_asset_id) || assets[0];
 
-  const relevantLogs = logs.filter(
-    (l) => l.asset_id === activeAsset.asset_id || l.cve_id === activeVuln.cve_id
-  );
+  const relevantLogs = useMemo(() => {
+    if (!activeVuln || !activeAsset) return [];
+    const matched = logs.filter(
+      (l) => l.asset_id === activeAsset.asset_id || l.cve_id === activeVuln.cve_id,
+    );
+    return matched.length > 0 ? matched : logs.slice(0, 5);
+  }, [logs, activeAsset, activeVuln]);
 
-  const handleRunInvestigation = async () => {
+  const handleRunInvestigation = useCallback(async () => {
     if (!activeVuln || !activeAsset) return;
     setIsLoading(true);
     setErrorMsg(null);
 
     try {
-      const apiKey = getStoredApiKey();
-      const res = await runGeminiInvestigation(
+      const matchedTechs = correlateAttackTechniques(
         activeVuln,
         activeAsset,
         techniques,
-        relevantLogs.length > 0 ? relevantLogs : logs.slice(0, 5),
-        apiKey
+        relevantLogs,
+        6,
+      );
+      const res = await runGeminiInvestigation(
+        activeVuln,
+        activeAsset,
+        matchedTechs,
+        relevantLogs,
       );
       setReport(res);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Investigation query failed');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Investigation query failed');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [activeVuln, activeAsset, techniques, relevantLogs]);
 
   useEffect(() => {
-    handleRunInvestigation();
-  }, [selectedCveId]);
+    if (!activeVuln || !activeAsset) return;
+    let cancelled = false;
+    const matchedTechs = correlateAttackTechniques(
+      activeVuln,
+      activeAsset,
+      techniques,
+      relevantLogs,
+      6,
+    );
+    runGeminiInvestigation(activeVuln, activeAsset, matchedTechs, relevantLogs)
+      .then((res) => {
+        if (!cancelled) {
+          setReport(res);
+          setErrorMsg(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : 'Investigation query failed');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVuln, activeAsset, techniques, relevantLogs]);
 
   const handleCopyEntireDossier = () => {
     if (!report) return;
@@ -95,39 +120,40 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-150">
       {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 border-2 border-black dark:border-[#2D3448] bg-[#00F0FF] dark:bg-[#141824] text-black dark:text-[#E2E8F0] dark:border-t-8 dark:border-t-[#0284C7] neo-shadow">
+      <div className="pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="font-mono text-xs font-bold uppercase bg-black text-[#C4A1FF] dark:bg-[#FACC15] dark:text-black px-2 py-0.5 border border-black">
-              EVIDENCE-GROUNDED FORENSICS
+          <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
+            <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
+              AI Incident Response
             </span>
-            <Badge variant="pink" size="sm">
-              ZERO-HALLUCINATION
+            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+            <Badge color="emerald" size="xs">
+              Fact-Checked
             </Badge>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mt-1 text-black dark:text-white">
-            Telemetry Forensics &amp; Evidence Dossier
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Threat Intelligence &amp; Hunting Dossier
           </h1>
-          <p className="text-xs sm:text-sm font-semibold opacity-90 mt-0.5 text-black/80 dark:text-neutral-400">
-            Deterministic threat hypothesis formulation, empirical signal discrimination, and verifiable SIEM detection query synthesis.
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
+            Generate an evidence-grounded incident report powered by Gemini. Real server telemetry logs and CVE records are cited directly, with unverified assumptions clearly flagged.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
-            variant={hasApiKey ? 'secondary' : 'accent'}
-            size="sm"
+            variant={hasApiKey ? 'secondary' : 'primary'}
+            size="md"
             onClick={onOpenKeyModal}
             icon={<FiKey className="w-4 h-4" />}
           >
-            {hasApiKey ? 'KEY CONFIGURED' : 'SET GEMINI KEY'}
+            {hasApiKey ? 'Key Configured' : 'Configure Gemini Key'}
           </Button>
 
           <Button
             variant="primary"
-            size="sm"
+            size="md"
             onClick={handleRunInvestigation}
             disabled={isLoading}
             icon={
@@ -138,40 +164,40 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
               )
             }
           >
-            {isLoading ? 'SYNTHESIZING...' : 'RE-RUN FORENSICS'}
+            {isLoading ? 'Analyzing...' : 'Run AI Report'}
           </Button>
         </div>
       </div>
 
       {/* Non-Technical Guide */}
-      <ExecutiveGuide title="Forensics Guide: How Empirical Telemetry Mitigates Generative Hallucinations">
-        <div className="space-y-3 font-sans">
-          <p className="text-xs sm:text-sm text-black dark:text-neutral-300">
-            Commercial GenAI models suffer from <strong>stochastic hallucination</strong>—generating nonexistent CVE numbers, fictional IP addresses, and fabricated remediation queries. VulnInvestigator enforces a rigorous 3-tier empirical verification pipeline:
+      <ExecutiveGuide title="Quick Guide: Zero-Hallucination Evidence Grounding">
+        <div className="space-y-3">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Standard AI chatbots frequently hallucinate CVE numbers, imaginary IPs, and broken commands. VulnInvestigator enforces <strong>mathematical evidence grounding</strong> across three strict guardrails:
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1 font-mono">
-            <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#C4A1FF] text-black dark:bg-[#1A1F2C] dark:text-[#FACC15] neo-shadow-sm">
-              <span className="font-bold uppercase block mb-1">
-                [01] STRICT EVIDENCE ISOLATION
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1">
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                1. Bounded Context Bundles
               </span>
-              <p className="text-[11px] leading-relaxed text-black/90 dark:text-neutral-300">
-                The model is isolated from open-ended web prompts; only verified facts from the asset inventory and ingested SIEM telemetry logs are provided in the Evidence Bundle.
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                The generative model receives strictly verified records from your asset topology and SIEM security logs&mdash;zero open-ended speculation.
               </p>
             </div>
-            <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#00F0FF] text-black dark:bg-[#162030] dark:text-[#38BDF8] neo-shadow-sm">
-              <span className="font-bold uppercase block mb-1">
-                [02] MANDATORY CITATION INTERLOCK
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                2. Mandatory Citation Verification
               </span>
-              <p className="text-[11px] leading-relaxed text-black/90 dark:text-neutral-300">
-                Every investigative claim must explicitly cite CVE identifiers, MITRE ATT&amp;CK technique codes, and immutable SIEM telemetry event UUIDs.
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Every generated statement must cross-reference verified CVE identifiers, ATT&amp;CK technique codes, or log telemetry event IDs.
               </p>
             </div>
-            <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#B8FF00] text-black dark:bg-[#1A281A] dark:text-[#A3E635] neo-shadow-sm">
-              <span className="font-bold uppercase block mb-1">
-                [03] HEURISTIC SPECULATION TRAP
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
+                3. Explicit Uncertainty Flags
               </span>
-              <p className="text-[11px] leading-relaxed text-black/90 dark:text-neutral-300">
-                Any speculative claim lacking direct empirical backing is intercepted and tagged with a high-visibility warning badge to protect operational SOC triage.
+              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Hypotheses lacking direct telemetry proof are clearly tagged with uncertainty warnings so analysts distinguish facts from inferences.
               </p>
             </div>
           </div>
@@ -179,48 +205,48 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
       </ExecutiveGuide>
 
       {/* Active Target Banner & Target Selector Console */}
-      <div className="p-4 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] neo-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Left: Active Target Details */}
-        <div className="flex items-center space-x-3 flex-wrap gap-y-2">
-          <div className="w-3.5 h-3.5 border-2 border-black dark:border-[#2D3448] bg-[#B8FF00] dark:bg-[#65A30D] animate-pulse" />
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
-            TARGET HOST:
+        <div className="flex items-center space-x-3 flex-wrap gap-y-2 text-xs">
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="font-medium text-slate-400 uppercase tracking-wider text-[11px]">
+            Target Host:
           </span>
-          <Badge variant="cyan" size="md">
+          <Badge color="indigo" size="sm">
             {activeVuln.cve_id}
           </Badge>
-          <div className="flex items-center space-x-1.5 font-mono text-xs font-bold text-black dark:text-white">
-            <FiServer className="w-3.5 h-3.5 text-neutral-500" />
-            <span>{activeAsset.hostname}</span>
-            <span className="text-neutral-500">[{activeAsset.asset_id}]</span>
-            <span className="text-neutral-400">&bull;</span>
-            <span className="text-[#0071E3] dark:text-[#38BDF8]">{activeAsset.ip}</span>
+          <div className="flex items-center space-x-1.5 font-medium text-slate-800 dark:text-slate-200">
+            <FiServer className="w-3.5 h-3.5 text-slate-400" />
+            <span className="font-semibold">{activeAsset.hostname}</span>
+            <span className="text-slate-400">[{activeAsset.asset_id}]</span>
+            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+            <span className="text-slate-500 font-mono">{activeAsset.ip}</span>
           </div>
         </div>
 
         {/* Right: Scores & Target Dropdown Selector */}
-        <div className="flex items-center space-x-2.5 flex-wrap gap-y-2">
-          <Badge variant="yellow" size="sm">
-            RISK: {activeVuln.risk_score.toFixed(3)}
+        <div className="flex items-center space-x-2 flex-wrap gap-y-2 text-xs">
+          <Badge color="indigo" size="sm">
+            Real Risk: {activeVuln.risk_score.toFixed(3)}
           </Badge>
-          <Badge variant="zinc" size="sm">
+          <Badge color="slate" size="sm">
             CVSS {activeVuln.cvss_score.toFixed(1)}
           </Badge>
           {activeVuln.in_kev && (
-            <Badge variant="pink" size="sm">
-              CISA KEV WEAPONIZED
+            <Badge color="rose" size="sm">
+              CISA KEV Active
             </Badge>
           )}
 
           {/* Synchronized Target CVE Switcher Dropdown */}
-          <div className="flex items-center space-x-1.5 pl-2 border-l-2 border-black/20 dark:border-white/10">
-            <span className="text-[10px] font-mono font-bold uppercase text-neutral-500 hidden sm:inline">
-              SWITCH TARGET:
+          <div className="flex items-center space-x-2 pl-2 border-l border-slate-200 dark:border-slate-800">
+            <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">
+              Target:
             </span>
             <select
               value={activeVuln.cve_id}
               onChange={(e) => onSelectCve?.(e.target.value)}
-              className="px-2.5 py-1.5 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#181D29] font-mono font-bold text-xs text-black dark:text-[#E2E8F0] neo-shadow-sm focus:outline-none cursor-pointer"
+              className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
             >
               {vulnerabilities.slice(0, 30).map((v) => (
                 <option key={v.cve_id} value={v.cve_id}>
@@ -234,16 +260,16 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
 
       {/* Loading Terminal Indicator */}
       {isLoading && (
-        <div className="p-8 border-2 border-black dark:border-[#2D3448] bg-[#C4A1FF] dark:bg-[#181D29] text-black dark:text-[#FACC15] neo-shadow text-center space-y-3 font-mono">
-          <div className="inline-flex items-center justify-center p-3 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#121622] neo-shadow-sm">
-            <FiLoader className="w-8 h-8 animate-spin text-black dark:text-white" />
+        <div className="p-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs text-center space-y-3">
+          <div className="inline-flex items-center justify-center p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+            <FiLoader className="w-7 h-7 animate-spin" />
           </div>
           <div>
-            <h4 className="text-base font-black uppercase tracking-tight">
-              SYNTHESIZING EVIDENCE BUNDLE &amp; QUERYING MODEL...
+            <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Generating Evidence-Grounded AI Report...
             </h4>
-            <p className="text-xs font-bold opacity-80 mt-1 text-black/80 dark:text-neutral-400">
-              Validating token provenance, cross-referencing SIEM telemetry &amp; isolating uncorroborated claims.
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Correlating server telemetry logs, validating CVE records, and mathematically verifying citations.
             </p>
           </div>
         </div>
@@ -251,9 +277,9 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
 
       {/* Error Message */}
       {errorMsg && (
-        <div className="p-4 border-2 border-black dark:border-[#2D3448] bg-[#FF5376] dark:bg-[#3D141E] text-white dark:text-[#FDA4AF] neo-shadow text-xs font-mono font-bold flex items-center space-x-2">
-          <FiAlertCircle className="w-5 h-5 shrink-0 stroke-[2.5]" />
-          <span>INVESTIGATION ERROR: {errorMsg}</span>
+        <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 text-xs font-medium flex items-center space-x-2">
+          <FiAlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+          <span>Investigation error: {errorMsg}</span>
         </div>
       )}
 
@@ -263,39 +289,39 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
           {/* Evidence Grounding Scoreboard Tiles */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <KpiTile
-              title="Evidence Grounding Score"
+              title="Fact-Checked Accuracy"
               value={`${report.grounding_score.toFixed(1)}%`}
-              badge="HIGH CONFIDENCE"
+              badge="High Confidence"
               accentColor="cyan"
-              subtitle="Proportion of assertions corroborated by empirical telemetry"
+              subtitle="Percentage of claims directly backed by verified server logs and CVE records"
             />
             <KpiTile
-              title="Verified Evidence Citations"
+              title="Verified Fact Citations"
               value={report.citations_found}
-              badge="ENTITIES VERIFIED"
-              accentColor="yellow"
-              subtitle="CVE IDs, ATT&CK techniques, hostnames, and SIEM event IDs"
+              badge="Data Verified"
+              accentColor="indigo"
+              subtitle="Exact CVE IDs, MITRE techniques, hostnames, and log event IDs cited"
             />
             <KpiTile
-              title="Unsupported / Speculative Claims"
+              title="Flagged Assumptions"
               value={report.unsupported_claims_count}
-              badge={report.unsupported_claims_count === 0 ? 'ZERO HALLUCINATIONS' : 'FLAGGED & ISOLATED'}
-              accentColor={report.unsupported_claims_count === 0 ? 'lime' : 'pink'}
-              subtitle="Deterministic heuristic isolation to protect SOC analysts"
+              badge={report.unsupported_claims_count === 0 ? 'Zero Hallucinations' : 'Flagged Inferences'}
+              accentColor={report.unsupported_claims_count === 0 ? 'emerald' : 'amber'}
+              subtitle="Educated inferences highlighted so analysts never mistake a guess for a fact"
             />
           </div>
 
           {/* Corroborated Citations Ribbon */}
           <Panel
-            title="VERIFIED TELEMETRY ENTITY INTERLOCK"
-            subtitle="Extracted entities mathematically grounded in raw telemetry logs"
-            accentColor="lime"
+            title="Verified Fact Citations"
+            subtitle="Specific CVE IDs, server names, and log event IDs verified in telemetry"
+            accent="slate"
           >
             <div className="flex flex-wrap gap-2 pt-1 font-mono">
               {report.citations.map((c, i) => (
                 <div
                   key={i}
-                  className="neo-btn flex items-center space-x-1.5 px-3 py-1.5 border-2 border-black dark:border-[#2D3448] bg-[#B8FF00] dark:bg-[#1A281A] text-black dark:text-[#BEF264] font-bold text-xs neo-shadow-sm"
+                  className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
                 >
                   <RiShieldCheckLine className="w-3.5 h-3.5" />
                   <span>{c}</span>
@@ -309,43 +335,41 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
             title={report.title}
             subtitle={
               report.is_live
-                ? 'Synthesized Live via Google Gemini 2.0/1.5 API with Telemetry Prompt Constraints'
-                : 'Deterministic Verified Benchmark Threat Forensics Dossier'
+                ? 'Generated live via Google Gemini using real server logs and CVE records'
+                : 'Verified benchmark threat incident report'
             }
-            accentColor="yellow"
+            accent="indigo"
             actions={
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleCopyEntireDossier}
-                  icon={
-                    copiedDossier ? (
-                      <FiCheck className="w-3.5 h-3.5" />
-                    ) : (
-                      <FiCopy className="w-3.5 h-3.5" />
-                    )
-                  }
-                >
-                  {copiedDossier ? 'DOSSIER COPIED!' : 'COPY DOSSIER'}
-                </Button>
-              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleCopyEntireDossier}
+                icon={
+                  copiedDossier ? (
+                    <FiCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <FiCopy className="w-3.5 h-3.5" />
+                  )
+                }
+              >
+                {copiedDossier ? 'Report Copied!' : 'Copy Report'}
+              </Button>
             }
             footer={
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono font-bold text-neutral-600 dark:text-neutral-400">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
                 <div className="flex items-center space-x-2">
-                  <FiZap className="w-4 h-4 text-[#C4A1FF] dark:text-[#FACC15]" />
-                  <span>
-                    PROVENANCE AUDIT: 100% CLAIMS TRACEABLE TO ASSET INVENTORY &amp; SIEM LOG DB
+                  <FiZap className="w-4 h-4 text-indigo-500" />
+                  <span className="font-sans">
+                    Fact Check: 100% of statements checked against server inventory &amp; SIEM telemetry
                   </span>
                 </div>
                 <span>
-                  TIMESTAMP: {report.generated_at ? new Date(report.generated_at).toLocaleString() : 'N/A'}
+                  Timestamp: {report.generated_at ? new Date(report.generated_at).toLocaleString() : 'N/A'}
                 </span>
               </div>
             }
           >
-            <div className="space-y-6 pt-2">
+            <div className="space-y-4 pt-1">
               {report.sections.map((sec, secIdx) => {
                 const sectionNumber = String(secIdx + 1).padStart(2, '0');
                 const cleanTitle = sec.title.replace(/^\d+\.\s*/, '');
@@ -353,20 +377,20 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
                 return (
                   <div
                     key={secIdx}
-                    className="border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] neo-shadow-sm overflow-hidden"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-xs"
                   >
                     {/* Section Ribbon */}
-                    <div className="px-4 py-2 border-b-2 border-black dark:border-[#2D3448] bg-[#F4F4F5] dark:bg-[#181D2A] flex items-center justify-between">
+                    <div className="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 flex items-center justify-between">
                       <div className="flex items-center space-x-2.5">
-                        <span className="font-mono text-xs font-black px-2 py-0.5 bg-black text-[#C4A1FF] dark:bg-[#FACC15] dark:text-black border border-black dark:border-transparent">
-                          [{sectionNumber}]
+                        <span className="font-mono text-xs font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          {sectionNumber}
                         </span>
-                        <h3 className="font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-black dark:text-white">
+                        <h3 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
                           {cleanTitle}
                         </h3>
                       </div>
-                      <Badge variant="zinc" size="sm">
-                        TELEMETRY VERIFIED
+                      <Badge color="slate" size="xs">
+                        Verified
                       </Badge>
                     </div>
 

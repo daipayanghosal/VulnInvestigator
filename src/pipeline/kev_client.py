@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 _DEFAULT_KEV_URL = (
     "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 )
+_FALLBACK_KEV_URL = (
+    "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
+)
 
 
 class KEVClient:
@@ -33,12 +36,20 @@ class KEVClient:
     ----------
     url:
         URL of the KEV JSON feed.  Defaults to the official CISA endpoint.
+    fallback_url:
+        Official mirror URL attempted automatically if ``url`` fails.
     timeout:
         HTTP request timeout in seconds.
     """
 
-    def __init__(self, url: str = _DEFAULT_KEV_URL, timeout: int = 30) -> None:
+    def __init__(
+        self,
+        url: str = _DEFAULT_KEV_URL,
+        fallback_url: str = _FALLBACK_KEV_URL,
+        timeout: int = 30,
+    ) -> None:
         self.url = url
+        self.fallback_url = fallback_url
         self.timeout = timeout
         self._session = requests.Session()
         self._session.headers.update({"Accept": "application/json"})
@@ -46,6 +57,32 @@ class KEVClient:
     # ------------------------------------------------------------------
     # Core fetch
     # ------------------------------------------------------------------
+
+    def fetch_payload(self) -> dict[str, Any]:
+        """Download the raw CISA KEV payload including catalogVersion & vulnerabilities."""
+        urls = [self.url]
+        if self.fallback_url and self.fallback_url != self.url:
+            urls.append(self.fallback_url)
+
+        last_exc: Exception | None = None
+        for idx, candidate in enumerate(urls):
+            logger.info("KEV: downloading catalogue from %s", candidate)
+            try:
+                response = self._session.get(candidate, timeout=self.timeout)
+                response.raise_for_status()
+                payload: dict[str, Any] = response.json()
+                logger.info(
+                    "KEV: downloaded %d entries (version=%s)",
+                    len(payload.get("vulnerabilities", [])),
+                    payload.get("catalogVersion", "unknown"),
+                )
+                return payload
+            except (requests.HTTPError, requests.RequestException) as exc:
+                last_exc = exc
+                logger.warning("KEV fetch attempt %d/%d failed for %s: %s", idx + 1, len(urls), candidate, exc)
+
+        assert last_exc is not None
+        raise last_exc
 
     def fetch(self) -> list[dict[str, Any]]:
         """Download the CISA KEV catalogue and return the list of vulnerability records.
@@ -71,23 +108,9 @@ class KEVClient:
         Raises
         ------
         requests.HTTPError
-            If the server returns a non-2xx status code.
+            If all KEV endpoints return a non-2xx status code or fail.
         """
-        logger.info("KEV: downloading catalogue from %s", self.url)
-        try:
-            response = self._session.get(self.url, timeout=self.timeout)
-            response.raise_for_status()
-        except requests.HTTPError as exc:
-            logger.error("KEV HTTP error: %s", exc)
-            raise
-        except requests.RequestException as exc:
-            logger.error("KEV request failed: %s", exc)
-            raise
-
-        payload: dict[str, Any] = response.json()
-        vulnerabilities: list[dict[str, Any]] = payload.get("vulnerabilities", [])
-        logger.info("KEV: downloaded %d entries", len(vulnerabilities))
-        return vulnerabilities
+        return self.fetch_payload().get("vulnerabilities", [])
 
     # ------------------------------------------------------------------
     # Helpers

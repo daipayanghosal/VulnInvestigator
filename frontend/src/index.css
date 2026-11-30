@@ -4,14 +4,23 @@
 
 @layer base {
   :root {
-    --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --bg-canvas-light: #F7F6F2;
-    --bg-canvas-dark: #0B0E14;
-    --text-primary-light: #0E0E10;
-    --text-primary-dark: #E2E8F0;
-    --border-dark-mode: #2D3448;
-    --border-dark-hover: #454F6D;
+    
+    --bg-canvas-light: #F8FAFC;
+    --bg-canvas-dark: #090D16;
+    
+    --bg-card-light: #FFFFFF;
+    --bg-card-dark: #111625;
+    
+    --text-primary-light: #0F172A;
+    --text-primary-dark: #F8FAFC;
+    
+    --text-secondary-light: #475569;
+    --text-secondary-dark: #94A3B8;
+    
+    --border-light: #E2E8F0;
+    --border-dark: #1E293B;
   }
 
   html {
@@ -28,7 +37,6 @@
     background-color: var(--bg-canvas-light);
     color: var(--text-primary-light);
     transition: background-color 0.15s ease, color 0.15s ease;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   html.dark body {
@@ -45,135 +53,82 @@
 }
 
 /* =========================================================================
-   NEOBRUTALIST UTILITY CLASSES & REFINED SHADOW SYSTEMS
-   Tactile, punchy drop-shadows without harsh eye-searing white glare in dark mode
+   REFINED CRAFT UTILITIES & TRANSITIONS
+   Quiet, high-contrast, professional cybersecurity interface depth
    ========================================================================= */
 
-/* Hard Unblurred Drop Shadows */
-.neo-shadow {
-  box-shadow: 4px 4px 0px 0px #000000;
-}
-.dark .neo-shadow {
-  box-shadow: 4px 4px 0px 0px #030408;
-}
-
-.neo-shadow-sm {
-  box-shadow: 2px 2px 0px 0px #000000;
-}
-.dark .neo-shadow-sm {
-  box-shadow: 2px 2px 0px 0px #030408;
+/* Soft clean shadows for cards & popovers */
+.craft-card {
+  background-color: var(--bg-card-light);
+  border: 1px solid var(--border-light);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
-.neo-shadow-lg {
-  box-shadow: 6px 6px 0px 0px #000000;
-}
-.dark .neo-shadow-lg {
-  box-shadow: 6px 6px 0px 0px #030408;
-}
-
-.neo-shadow-xl {
-  box-shadow: 8px 8px 0px 0px #000000;
-}
-.dark .neo-shadow-xl {
-  box-shadow: 8px 8px 0px 0px #030408;
+.dark .craft-card {
+  background-color: var(--bg-card-dark);
+  border: 1px solid var(--border-dark);
+  box-shadow: none;
 }
 
-/* Colored Neobrutalist Shadows (Daylight vs. Night Deck) */
-.neo-shadow-yellow {
-  box-shadow: 4px 4px 0px 0px #C4A1FF;
-}
-.dark .neo-shadow-yellow {
-  box-shadow: 3px 3px 0px 0px #7C3AED;
-}
-
-.neo-shadow-cyan {
-  box-shadow: 4px 4px 0px 0px #00F0FF;
-}
-.dark .neo-shadow-cyan {
-  box-shadow: 3px 3px 0px 0px #0284C7;
-}
-
-.neo-shadow-pink {
-  box-shadow: 4px 4px 0px 0px #FF5376;
-}
-.dark .neo-shadow-pink {
-  box-shadow: 3px 3px 0px 0px #E11D48;
-}
-
-.neo-shadow-lime {
-  box-shadow: 4px 4px 0px 0px #B8FF00;
-}
-.dark .neo-shadow-lime {
-  box-shadow: 3px 3px 0px 0px #65A30D;
-}
-
+/* Backward-compatible graceful fallbacks for legacy neo classes */
+.neo-shadow,
+.neo-shadow-sm,
+.neo-shadow-lg,
+.neo-shadow-xl,
+.neo-shadow-yellow,
+.neo-shadow-cyan,
+.neo-shadow-pink,
+.neo-shadow-lime,
 .neo-shadow-purple {
-  box-shadow: 4px 4px 0px 0px #A78BFA;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
 }
+
+.dark .neo-shadow,
+.dark .neo-shadow-sm,
+.dark .neo-shadow-lg,
+.dark .neo-shadow-xl,
+.dark .neo-shadow-yellow,
+.dark .neo-shadow-cyan,
+.dark .neo-shadow-pink,
+.dark .neo-shadow-lime,
 .dark .neo-shadow-purple {
-  box-shadow: 3px 3px 0px 0px #7C3AED;
+  box-shadow: none;
 }
 
-/* =========================================================================
-   DARK MODE CONTRAST OVERRIDE: REFINED CYBER-SLATE BORDERS
-   Transforms harsh pure-white wireframes into comfortable, crisp slate lines
-   ========================================================================= */
-
-.dark .dark\:border-white,
-:where(.dark, .dark *) .dark\:border-white {
-  border-color: #2D3448 !important;
-}
-
-.dark .dark\:hover\:border-white:hover,
-:where(.dark, .dark *) .dark\:hover\:border-white:hover {
-  border-color: #454F6D !important;
-}
-
-.dark .dark\:border-zinc-500,
-:where(.dark, .dark *) .dark\:border-zinc-500 {
-  border-color: #38415A !important;
-}
-
-/* Tactile Button Click Displacement */
 .neo-btn {
-  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
-}
-.neo-btn:hover {
-  transform: translate(-1px, -1px);
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  border-radius: 0.5rem;
 }
 .neo-btn:active {
-  transform: translate(2px, 2px) !important;
-  box-shadow: 0px 0px 0px 0px transparent !important;
+  transform: scale(0.98);
 }
 
-/* High-contrast scrollbar */
+/* Refined Minimal Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #EFEFEA;
-  border-left: 2px solid #000000;
-}
-.dark ::-webkit-scrollbar-track {
-  background: #11141D;
-  border-left: 2px solid #2D3448;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #000000;
-  border: 1px solid #C4A1FF;
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #2D3448;
-  border: 1px solid #454F6D;
+  background: rgba(148, 163, 184, 0.2);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
 }
 
-/* Code Syntax Tokens (Neobrutalist High-Contrast Terminal) */
+/* Code Syntax Highlighting (Refined Dark Slate Terminal) */
 .token.comment,
 .token.prolog,
 .token.doctype,
 .token.cdata {
-  color: #71717A;
+  color: #64748B;
   font-style: italic;
 }
 
@@ -189,7 +144,7 @@
 .token.symbol,
 .token.deleted {
   color: #38BDF8;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .token.selector,
@@ -199,28 +154,24 @@
 .token.builtin,
 .token.inserted {
   color: #34D399;
-  font-weight: 500;
 }
 
 .token.operator,
 .token.entity,
-.token.url,
-.language-css .token.string,
-.style .token.string {
-  color: #FB7185;
+.token.url {
+  color: #F43F5E;
 }
 
 .token.atrule,
 .token.attr-value,
 .token.keyword {
-  color: #F472B6;
-  font-weight: 700;
+  color: #818CF8;
+  font-weight: 500;
 }
 
 .token.function,
 .token.class-name {
   color: #A78BFA;
-  font-weight: 600;
 }
 
 .token.regex,

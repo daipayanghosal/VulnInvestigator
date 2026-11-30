@@ -12,13 +12,17 @@ data:
 pipeline:
   nvd_base_url: "https://services.nvd.nist.gov/rest/json/cves/2.0"
   kev_url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+  kev_fallback_url: "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json"
+  epss_url: "https://api.first.org/data/v1/epss"
+  cve_org_url: "https://cveawg.mitre.org/api/cve"
+  osv_url: "https://api.osv.dev/v1/vulns"
   attack_url: "https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json"
   nvd_results_per_page: 2000
   request_delay_seconds: 6
 
 llm:
   backend: "gemini"       # openai | ollama | gemini
-  model: "gemini-3.5-flash"
+  model: "gemini-2.0-flash"
   temperature: 0.2
   max_tokens: 2048
   max_evidence_chars: 8000

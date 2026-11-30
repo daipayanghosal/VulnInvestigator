@@ -8,7 +8,12 @@ export type BadgeColor =
   | 'orange'
   | 'purple'
   | 'zinc'
-  | 'white';
+  | 'white'
+  | 'rose'
+  | 'amber'
+  | 'emerald'
+  | 'indigo'
+  | 'slate';
 
 export interface BadgeProps {
   children: React.ReactNode;
@@ -29,34 +34,51 @@ export const Badge: React.FC<BadgeProps> = ({
   className = '',
   onClick,
 }) => {
-  const activeColor: BadgeColor = variant || color || 'yellow';
+  const activeColor: BadgeColor = variant || color || 'zinc';
 
   const sizeClasses = {
-    xs: 'px-1.5 py-0.2 text-[10px] gap-1',
-    sm: 'px-2 py-0.5 text-[11px] gap-1.5',
-    md: 'px-2.5 py-1 text-xs gap-1.5',
+    xs: 'px-1.5 py-0.5 text-[10px] gap-1 rounded',
+    sm: 'px-2 py-0.5 text-[11px] gap-1.5 rounded-md',
+    md: 'px-2.5 py-1 text-xs gap-1.5 rounded-md',
   };
 
   const colorClasses: Record<BadgeColor, string> = {
-    yellow: 'bg-[#C4A1FF] text-black border-black dark:bg-[#EAB308]/20 dark:text-[#FDE047] dark:border-[#EAB308]/60',
-    pink: 'bg-[#FF5376] text-white border-black dark:bg-[#E11D48]/25 dark:text-[#FDA4AF] dark:border-[#FB7185]/60',
-    cyan: 'bg-[#00F0FF] text-black border-black dark:bg-[#0284C7]/25 dark:text-[#7DD3FC] dark:border-[#38BDF8]/60',
-    lime: 'bg-[#B8FF00] text-black border-black dark:bg-[#65A30D]/25 dark:text-[#BEF264] dark:border-[#A3E635]/60',
-    orange: 'bg-[#FB923C] text-black border-black dark:bg-[#EA580C]/25 dark:text-[#FDBA74] dark:border-[#FB923C]/60',
-    purple: 'bg-[#A78BFA] text-black border-black dark:bg-[#7C3AED]/25 dark:text-[#DDD6FE] dark:border-[#A78BFA]/60',
-    zinc: 'bg-zinc-200 text-zinc-900 border-black dark:bg-[#1E2434] dark:text-zinc-200 dark:border-[#333C52]',
-    white: 'bg-white text-black border-black dark:bg-[#1A202E] dark:text-white dark:border-[#333C52]',
+    // Critical / Danger
+    pink: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+    rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+    // Warning / High
+    orange: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+    amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+    // Attention / Medium
+    yellow: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20',
+    // Good / Low / Verified
+    lime: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    emerald: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    // Info / Data
+    cyan: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+    // Accent / Highlight
+    purple: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+    indigo: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+    // Neutral / Meta
+    zinc: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
+    slate: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
+    white: 'bg-white/80 dark:bg-slate-800 text-slate-900 dark:text-slate-200 border-slate-200 dark:border-slate-700',
   };
 
   const dotColorClasses: Record<BadgeColor, string> = {
-    yellow: 'bg-black dark:bg-[#FDE047]',
-    pink: 'bg-white dark:bg-[#FDA4AF]',
-    cyan: 'bg-black dark:bg-[#7DD3FC]',
-    lime: 'bg-black dark:bg-[#BEF264]',
-    orange: 'bg-black dark:bg-[#FDBA74]',
-    purple: 'bg-black dark:bg-[#DDD6FE]',
-    zinc: 'bg-black dark:bg-zinc-200',
-    white: 'bg-black dark:bg-white',
+    pink: 'bg-rose-500',
+    rose: 'bg-rose-500',
+    orange: 'bg-amber-500',
+    amber: 'bg-amber-500',
+    yellow: 'bg-yellow-500',
+    lime: 'bg-emerald-500',
+    emerald: 'bg-emerald-500',
+    cyan: 'bg-sky-500',
+    purple: 'bg-indigo-500',
+    indigo: 'bg-indigo-500',
+    zinc: 'bg-slate-400 dark:bg-slate-500',
+    slate: 'bg-slate-400 dark:bg-slate-500',
+    white: 'bg-slate-900 dark:bg-white',
   };
 
   const Component = onClick ? 'button' : 'span';
@@ -64,13 +86,13 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <Component
       onClick={onClick}
-      className={`inline-flex items-center font-mono font-bold uppercase tracking-wider border-2 ${
-        onClick ? 'cursor-pointer hover:translate-x-0.5 hover:translate-y-0.5' : ''
+      className={`inline-flex items-center font-medium border tabular-nums transition-colors ${
+        onClick ? 'cursor-pointer hover:bg-slate-500/15' : ''
       } ${sizeClasses[size]} ${colorClasses[activeColor]} ${className}`}
     >
       {dot && (
         <span
-          className={`w-1.5 h-1.5 rounded-none border border-black/40 dark:border-white/30 ${dotColorClasses[activeColor]}`}
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColorClasses[activeColor]}`}
         />
       )}
       {children}

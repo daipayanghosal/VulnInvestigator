@@ -18,19 +18,47 @@ The final score is clamped to [0.0, 1.0].
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import yaml
+
+from src.assets.inventory import (
+    extract_vulnerability_keywords,
+    match_vulnerability_to_asset,
+)
 
 logger = logging.getLogger(__name__)
 
-# Default weight config (mirrors config/scoring.yaml)
-_DEFAULT_WEIGHTS = {"cvss": 0.35, "kev": 0.30, "asset_criticality": 0.20, "exposure": 0.15}
-_DEFAULT_CRITICALITY = {"critical": 1.0, "high": 0.75, "medium": 0.50, "low": 0.25, "unknown": 0.10}
-_DEFAULT_EXPOSURE = {
+_DEFAULT_SCORING_YAML = Path(__file__).resolve().parents[2] / "config" / "scoring.yaml"
+
+# Fallback constants used only if config/scoring.yaml is unavailable
+_FALLBACK_WEIGHTS = {"cvss": 0.35, "kev": 0.30, "asset_criticality": 0.20, "exposure": 0.15}
+_FALLBACK_CRITICALITY = {"critical": 1.0, "high": 0.75, "medium": 0.50, "low": 0.25, "unknown": 0.10}
+_FALLBACK_EXPOSURE = {
     "internet_facing": 1.0, "dmz": 0.75, "internal": 0.50, "restricted": 0.25, "air_gapped": 0.0
 }
-_DEFAULT_BANDS = {"critical": 0.80, "high": 0.60, "medium": 0.40, "low": 0.0}
+_FALLBACK_BANDS = {"critical": 0.80, "high": 0.60, "medium": 0.40, "low": 0.0}
+
+
+@lru_cache(maxsize=1)
+def load_scoring_config() -> dict[str, Any]:
+    """Load scoring configuration from config/scoring.yaml with safe fallbacks."""
+    if _DEFAULT_SCORING_YAML.exists():
+        try:
+            with _DEFAULT_SCORING_YAML.open(encoding="utf-8") as fh:
+                loaded = yaml.safe_load(fh) or {}
+                return loaded
+        except Exception as exc:
+            logger.warning("Failed to load %s (%s); using fallback defaults.", _DEFAULT_SCORING_YAML, exc)
+    return {
+        "weights": dict(_FALLBACK_WEIGHTS),
+        "asset_criticality": dict(_FALLBACK_CRITICALITY),
+        "exposure": dict(_FALLBACK_EXPOSURE),
+        "bands": dict(_FALLBACK_BANDS),
+    }
 
 
 class ContextualRiskScorer:
@@ -56,10 +84,11 @@ class ContextualRiskScorer:
         exposure_config: dict[str, float] | None = None,
         bands_config: dict[str, float] | None = None,
     ) -> None:
-        self.weights = weights_config or _DEFAULT_WEIGHTS
-        self.asset_criticality_map = asset_config or _DEFAULT_CRITICALITY
-        self.exposure_map = exposure_config or _DEFAULT_EXPOSURE
-        self.bands = bands_config or _DEFAULT_BANDS
+        cfg = load_scoring_config()
+        self.weights = weights_config or dict(cfg.get("weights", _FALLBACK_WEIGHTS))
+        self.asset_criticality_map = asset_config or dict(cfg.get("asset_criticality", _FALLBACK_CRITICALITY))
+        self.exposure_map = exposure_config or dict(cfg.get("exposure", _FALLBACK_EXPOSURE))
+        self.bands = bands_config or dict(cfg.get("bands", _FALLBACK_BANDS))
 
         # Validate weights
         total = sum(self.weights.values())
@@ -171,20 +200,7 @@ class ContextualRiskScorer:
         scored_rows: list[dict[str, Any]] = []
 
         for _, row in vuln_df.iterrows():
-            matched_asset: dict[str, Any] | None = None
-            matched_id: str = ""
-
-            affected = str(row.get("affected_products", "") or "")
-            if affected:
-                # Try to match keywords from CPE / product strings against asset software lists
-                # We extract simple vendor/product tokens from CPE strings
-                keywords = _extract_keywords_from_products(affected)
-                for asset in asset_inventory:
-                    asset_sw = " ".join(asset.get("software", [])).lower()
-                    if any(kw in asset_sw for kw in keywords):
-                        matched_asset = asset
-                        matched_id = asset.get("asset_id", "")
-                        break
+            matched_asset, matched_id = match_vulnerability_to_asset(row, asset_inventory)
 
             risk = self.score_vulnerability(row, matched_asset)
             scored_rows.append(
@@ -244,32 +260,5 @@ class ContextualRiskScorer:
 # ---------------------------------------------------------------------------
 
 def _extract_keywords_from_products(affected_products: str) -> list[str]:
-    """Extract simple lowercase keywords from a semicolon-separated CPE string.
-
-    CPE URIs look like ``cpe:2.3:a:apache:http_server:2.4.58:*…``.
-    We extract the vendor and product components and clean underscores.
-
-    Parameters
-    ----------
-    affected_products:
-        Semicolon-separated CPE match criteria string.
-
-    Returns
-    -------
-    list[str]
-        Lowercase keyword list; empty strings are filtered out.
-    """
-    keywords: list[str] = []
-    for part in affected_products.split(";"):
-        part = part.strip()
-        if not part:
-            continue
-        # CPE 2.3 format: cpe:2.3:<type>:<vendor>:<product>:<version>:...
-        segments = part.split(":")
-        # indices 3=vendor, 4=product in CPE 2.3
-        for idx in (3, 4):
-            if idx < len(segments):
-                token = segments[idx].replace("_", " ").replace("-", " ").lower()
-                if token and token != "*":
-                    keywords.append(token)
-    return list(set(keywords))  # deduplicate
+    """Delegate product keyword extraction to canonical inventory matcher."""
+    return extract_vulnerability_keywords(affected_products=affected_products)

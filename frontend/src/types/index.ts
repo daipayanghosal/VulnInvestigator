@@ -15,7 +15,14 @@ export interface Vulnerability {
   rank_displacement: number;
   description: string;
   affected_products?: string;
+  cwe_ids?: string[];
   published_date?: string;
+  epss_score?: number;
+  epss_percentile?: number;
+  aliases?: string[];
+  kev_date_added?: string;
+  kev_required_action?: string;
+  sources_used?: string[];
 }
 
 export interface Asset {
@@ -25,7 +32,7 @@ export interface Asset {
   type: string;
   os: string;
   software: string | string[];
-  criticality: 'critical' | 'high' | 'medium' | 'low';
+  criticality: 'critical' | 'high' | 'medium' | 'low' | 'unknown';
   exposure: 'internet_facing' | 'dmz' | 'internal' | 'restricted' | 'air_gapped';
   owner?: string;
   tags?: string | string[];
@@ -37,6 +44,7 @@ export interface Technique {
   name: string;
   tactics: string;
   description: string;
+  url?: string;
 }
 
 export interface SecurityLog {
@@ -83,6 +91,52 @@ export interface InvestigationReport {
   unsupported_claims: string[];
   generated_at?: string;
   is_live?: boolean;
+}
+
+export interface ExternalApiEndpoints {
+  nvd_base_url: string;
+  kev_url: string;
+  kev_official_url?: string;
+  epss_url: string;
+  cve_org_url: string;
+  osv_url: string;
+  github_advisories_url: string;
+  attack_url?: string;
+}
+
+export interface ScoringConfig {
+  weights: {
+    cvss: number;
+    kev: number;
+    asset_criticality: number;
+    exposure: number;
+  };
+  asset_criticality: Record<string, number>;
+  exposure: Record<string, number>;
+  bands: Record<string, number>;
+  external_apis?: ExternalApiEndpoints;
+}
+
+export interface KevEntry {
+  cveID: string;
+  vendorProject?: string;
+  product?: string;
+  vulnerabilityName?: string;
+  dateAdded?: string;
+  shortDescription?: string;
+  requiredAction?: string;
+  dueDate?: string;
+  knownRansomwareCampaignUse?: string;
+  cwes?: string[];
+}
+
+export interface KevCatalogSummary {
+  catalogVersion: string;
+  dateReleased: string;
+  count: number;
+  byCve: Map<string, KevEntry>;
+  sourceUrl: string;
+  syncedAt: string;
 }
 
 export interface EvaluationData {
@@ -135,4 +189,5 @@ export interface EvaluationData {
     displacement: number;
     justification: string;
   }>;
+  evaluated_at?: string;
 }

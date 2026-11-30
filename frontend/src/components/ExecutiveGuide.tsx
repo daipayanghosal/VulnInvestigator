@@ -17,40 +17,38 @@ interface ExecutiveGuideProps {
 }
 
 export const ExecutiveGuide: React.FC<ExecutiveGuideProps> = ({
-  title = 'Executive & Non-Technical Briefing',
+  title = 'Quick Guide: How It Works',
   defaultExpanded = false,
   children,
 }) => {
   const [isOpen, setIsOpen] = useState(defaultExpanded);
 
   return (
-    <div className="mb-6 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] neo-shadow-sm transition-all">
+    <div className="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 shadow-xs overflow-hidden transition-colors">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-4 py-3 flex items-center justify-between text-left bg-neutral-100 dark:bg-[#181D2A] hover:bg-[#C4A1FF] dark:hover:bg-[#202738] transition-colors group cursor-pointer border-b-2 border-black dark:border-[#2D3448]"
+        className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
       >
-        <div className="flex items-center space-x-2.5 flex-wrap gap-y-1">
-          <div className="w-6 h-6 bg-[#C4A1FF] text-black border border-black flex items-center justify-center neo-shadow-sm font-mono font-bold text-xs">
-            <FiBookOpen className="w-3.5 h-3.5" />
-          </div>
-          <span className="font-mono font-bold text-xs sm:text-sm tracking-tight text-black dark:text-white uppercase">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <FiBookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {title}
           </span>
-          <Badge color="yellow" size="xs">
-            DOCS &amp; GUIDANCE
+          <Badge variant="purple" size="xs">
+            Guide
           </Badge>
         </div>
-        <div className="font-mono font-bold text-xs text-black dark:text-white flex items-center space-x-1 shrink-0 ml-2">
-          <span className="hidden sm:inline text-[11px] uppercase">
-            {isOpen ? '[ COLLAPSE ]' : '[ EXPAND ]'}
+        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0 ml-2">
+          <span className="hidden sm:inline">
+            {isOpen ? 'Hide guide' : 'Show guide'}
           </span>
           {isOpen ? <FiChevronUp className="w-4 h-4" /> : <FiChevronDown className="w-4 h-4" />}
         </div>
       </button>
 
       {isOpen && (
-        <div className="p-4 sm:p-5 text-xs sm:text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed font-sans space-y-3">
+        <div className="px-5 pb-5 pt-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800/60">
           {children}
         </div>
       )}
@@ -60,64 +58,61 @@ export const ExecutiveGuide: React.FC<ExecutiveGuideProps> = ({
 
 export const OverviewExecutiveGuide: React.FC = () => {
   return (
-    <ExecutiveGuide title="System Architectural Briefing: VulnInvestigator Paradigm" defaultExpanded={false}>
-      <div className="space-y-4">
+    <ExecutiveGuide title="Quick Guide: Why CVSS Scores Alone Don't Work" defaultExpanded={false}>
+      <div className="space-y-4 pt-1">
         <div>
-          <h4 className="font-mono font-bold text-sm text-black dark:text-white uppercase mb-1">
-            The Core Enterprise Problem: Static CVSS Alert Fatigue
+          <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">
+            The Problem: Too Many &ldquo;Critical&rdquo; Alerts
           </h4>
-          <p className="text-neutral-700 dark:text-neutral-300">
-            Enterprise SOCs receive thousands of vulnerability alerts annually. Legacy triage workflows rely almost exclusively on vendor-published <strong>CVSS base scores</strong> (0.0 to 10.0), evaluating software bugs in an isolated laboratory vacuum. Because over 50% of published CVEs receive &ldquo;High&rdquo; or &ldquo;Critical&rdquo; ratings, security teams drown in alert fatigue&mdash;wasting days patching non-exploitable test environments while weaponized edge gateway vulnerabilities remain unpatched.
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            Security scanners alert companies to thousands of vulnerabilities every month. Most teams rely only on standard <strong>CVSS scores</strong> (0.0 to 10.0), which test bugs in a sterile lab vacuum. Over half of all published bugs get stamped &ldquo;High&rdquo; or &ldquo;Critical&rdquo;&mdash;so security engineers waste days patching harmless internal test machines while real hackers exploit an open server on the internet.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-          <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#F5EEFF] dark:bg-[#1A1F2C] neo-shadow-sm">
-            <div className="flex items-center space-x-1.5 mb-1.5 text-black dark:text-white">
-              <div className="w-5 h-5 bg-[#C4A1FF] dark:bg-[#FACC15] border border-black flex items-center justify-center">
-                <FiTarget className="w-3 h-3 text-black" />
+        <div>
+          <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-wider mb-2">
+            The Solution: 4 Real-World Factors Before Sounding the Alarm
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
+              <div className="flex items-center gap-2 mb-1.5 text-slate-900 dark:text-slate-100">
+                <FiTarget className="w-4 h-4 text-rose-500 shrink-0" />
+                <span className="text-xs font-semibold">1. Hacker Attacks (30%)</span>
               </div>
-              <span className="font-mono font-bold text-xs uppercase dark:text-[#FACC15]">1. Active Weaponization</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal">
+                Cross-referenced with CISA KEV to confirm if hackers are actively using this in the wild.
+              </p>
             </div>
-            <p className="text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
-              Cross-referenced with CISA Known Exploited Vulnerabilities (KEV) to confirm real-world attacker campaigns.
-            </p>
-          </div>
 
-          <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#EFF6FF] dark:bg-[#162030] neo-shadow-sm">
-            <div className="flex items-center space-x-1.5 mb-1.5 text-black dark:text-white">
-              <div className="w-5 h-5 bg-[#00F0FF] dark:bg-[#0284C7] border border-black flex items-center justify-center">
-                <FiServer className="w-3 h-3 text-black dark:text-white" />
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
+              <div className="flex items-center gap-2 mb-1.5 text-slate-900 dark:text-slate-100">
+                <FiServer className="w-4 h-4 text-sky-500 shrink-0" />
+                <span className="text-xs font-semibold">2. Server Value (20%)</span>
               </div>
-              <span className="font-mono font-bold text-xs uppercase dark:text-[#38BDF8]">2. Business Criticality</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal">
+                Core customer databases and login servers rank high; throwaway test servers rank low.
+              </p>
             </div>
-            <p className="text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
-              Evaluates asset mission importance (Domain Controller &amp; ERP DB vs. ephemeral developer sandbox).
-            </p>
-          </div>
 
-          <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#FEF2F2] dark:bg-[#2A1620] neo-shadow-sm">
-            <div className="flex items-center space-x-1.5 mb-1.5 text-black dark:text-white">
-              <div className="w-5 h-5 bg-[#FF5376] dark:bg-[#E11D48] border border-black flex items-center justify-center">
-                <FiShield className="w-3 h-3 text-white" />
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
+              <div className="flex items-center gap-2 mb-1.5 text-slate-900 dark:text-slate-100">
+                <FiShield className="w-4 h-4 text-amber-500 shrink-0" />
+                <span className="text-xs font-semibold">3. Exposure (15%)</span>
               </div>
-              <span className="font-mono font-bold text-xs uppercase dark:text-[#FB7185]">3. Perimeter Exposure</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal">
+                Open to the public internet vs. safely isolated inside a private corporate network.
+              </p>
             </div>
-            <p className="text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
-              Models attack surface accessibility (Internet-facing gateway vs. air-gapped segmented subnet).
-            </p>
-          </div>
 
-          <div className="p-3 border-2 border-black dark:border-[#2D3448] bg-[#ECFDF5] dark:bg-[#1A281A] neo-shadow-sm">
-            <div className="flex items-center space-x-1.5 mb-1.5 text-black dark:text-white">
-              <div className="w-5 h-5 bg-[#B8FF00] dark:bg-[#65A30D] border border-black flex items-center justify-center">
-                <FiCpu className="w-3 h-3 text-black dark:text-white" />
+            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
+              <div className="flex items-center gap-2 mb-1.5 text-slate-900 dark:text-slate-100">
+                <FiCpu className="w-4 h-4 text-indigo-500 shrink-0" />
+                <span className="text-xs font-semibold">4. Severity (35%)</span>
               </div>
-              <span className="font-mono font-bold text-xs uppercase dark:text-[#A3E635]">4. Grounded AI Interlock</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal">
+                Standard CVSS base score measuring how severe the code flaw is according to NIST NVD.
+              </p>
             </div>
-            <p className="text-[11px] font-mono text-neutral-600 dark:text-neutral-400">
-              Dual-bifurcated architecture: deterministic math computes priority; constrained Gemini synthesizes verifiable dossiers without hallucination.
-            </p>
           </div>
         </div>
       </div>

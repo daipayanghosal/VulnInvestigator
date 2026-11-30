@@ -127,9 +127,8 @@ def main(keyword: str | None = None, days: int = 90) -> None:
     # 3. Fetch KEV
     # ------------------------------------------------------------------
     console.print("\n[bold]Step 2/6 — Fetching CISA KEV catalogue…[/bold]")
-    kev_client = KEVClient(url=pipeline_cfg.get("kev_url", KEVClient.__init__.__defaults__[0] if hasattr(KEVClient.__init__, '__defaults__') and KEVClient.__init__.__defaults__ else ""))  # type: ignore
-    # Fallback to default
-    kev_client = KEVClient()
+    kev_url = pipeline_cfg.get("kev_url")
+    kev_client = KEVClient(url=kev_url) if kev_url else KEVClient()
     raw_kev = kev_client.fetch()
     kev_raw_path = raw_dir / "kev_raw.json"
     kev_client.save_raw(raw_kev, str(kev_raw_path))
@@ -139,8 +138,8 @@ def main(keyword: str | None = None, days: int = 90) -> None:
     # 4. Fetch ATT&CK
     # ------------------------------------------------------------------
     console.print("\n[bold]Step 3/6 — Fetching MITRE ATT&CK bundle…[/bold]")
-    attack_client = ATTACKClient(url=pipeline_cfg.get("attack_url", ATTACKClient.__init__.__defaults__[0] if hasattr(ATTACKClient.__init__, '__defaults__') and ATTACKClient.__init__.__defaults__ else ""))  # type: ignore
-    attack_client = ATTACKClient()
+    attack_url = pipeline_cfg.get("attack_url")
+    attack_client = ATTACKClient(url=attack_url) if attack_url else ATTACKClient()
     attack_bundle = attack_client.fetch()
     attack_raw_path = raw_dir / "attack_raw.json"
     attack_client.save_raw(attack_bundle, str(attack_raw_path))
