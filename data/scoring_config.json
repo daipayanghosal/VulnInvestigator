@@ -1,0 +1,38 @@
+{
+  "weights": {
+    "cvss": 0.35,
+    "kev": 0.3,
+    "asset_criticality": 0.2,
+    "exposure": 0.15
+  },
+  "asset_criticality": {
+    "critical": 1.0,
+    "high": 0.75,
+    "medium": 0.5,
+    "low": 0.25,
+    "unknown": 0.1
+  },
+  "exposure": {
+    "internet_facing": 1.0,
+    "dmz": 0.75,
+    "internal": 0.5,
+    "restricted": 0.25,
+    "air_gapped": 0.0
+  },
+  "bands": {
+    "critical": 0.8,
+    "high": 0.6,
+    "medium": 0.4,
+    "low": 0.0
+  },
+  "external_apis": {
+    "nvd_base_url": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+    "kev_url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+    "kev_official_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "epss_url": "https://api.first.org/data/v1/epss",
+    "cve_org_url": "https://cveawg.mitre.org/api/cve",
+    "osv_url": "https://api.osv.dev/v1/vulns",
+    "github_advisories_url": "https://api.github.com/advisories",
+    "attack_url": "https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json"
+  }
+}
