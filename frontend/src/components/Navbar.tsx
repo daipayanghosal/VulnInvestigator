@@ -82,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-              Smart Vulnerability Triage
+              Vulnerability Triage
             </div>
           </div>
         </div>
@@ -141,7 +141,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onOpenKeyModal}
             icon={<FiKey className="w-3.5 h-3.5" />}
           >
-            <span className="hidden md:inline">{hasApiKey ? 'API Key' : 'Set Key'}</span>
+            <span className="hidden md:inline">{hasApiKey ? 'API Key' : 'Add Key'}</span>
             {hasApiKey && (
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
             )}
@@ -157,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
-              title="Light Mode"
+              title="Light theme"
             >
               <FiSun className="w-3.5 h-3.5" />
             </button>
@@ -169,7 +169,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? 'bg-slate-700 text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
-              title="Dark Mode"
+              title="Dark theme"
             >
               <FiMoon className="w-3.5 h-3.5" />
             </button>
@@ -181,7 +181,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
-              title="System Theme"
+              title="System theme"
             >
               <FiMonitor className="w-3.5 h-3.5" />
             </button>

@@ -73,12 +73,12 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
   const handleExternalLookup = async () => {
     const clean = cveId.trim().toUpperCase();
     if (!/^CVE-\d{4}-\d{4,}$/.test(clean)) {
-      setLookupStatus('ERROR: Invalid format (Expected e.g. CVE-2024-3400)');
+      setLookupStatus('Enter a valid CVE format such as CVE-2024-3400');
       return;
     }
 
     setIsFetchingApi(true);
-    setLookupStatus(`Querying NVD v2, Live CISA KEV, FIRST EPSS, MITRE CVE.org, OSV & GitHub Advisories for ${clean}...`);
+    setLookupStatus(`Looking up ${clean} in NVD, CISA KEV, FIRST EPSS, CVE.org, OSV, and GitHub...`);
 
     try {
       const record = await lookupCveFromExternalApis(clean, {
@@ -116,20 +116,20 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
         setSelectedAssetId(dynamicMatch.asset_id);
       }
 
-      const kevTag = record.in_kev ? 'CISA KEV ACTIVE' : 'Not in CISA KEV';
+      const kevTag = record.in_kev ? 'In CISA KEV' : 'Not in CISA KEV';
       const epssTag =
         typeof record.epss_score === 'number'
           ? ` • EPSS ${(record.epss_score * 100).toFixed(1)}%`
           : '';
-      const assetTag = dynamicMatch ? ` • Matched Asset ${dynamicMatch.asset_id}` : '';
+      const assetTag = dynamicMatch ? ` • Matched host ${dynamicMatch.asset_id}` : '';
       setLookupStatus(
-        `SUCCESS [${record.sources_used.join(' + ')}]: CVSS ${
+        `Loaded from ${record.sources_used.join(', ')}: CVSS ${
           record.cvss_score !== null ? record.cvss_score.toFixed(1) : 'N/A'
         } • ${kevTag}${epssTag}${assetTag}`,
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Network error';
-      setLookupStatus(`FALLBACK: ${msg} — Enter values manually below.`);
+      setLookupStatus(`Lookup failed (${msg}). Enter fields manually below.`);
     } finally {
       setIsFetchingApi(false);
     }
@@ -196,10 +196,10 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Look Up or Ingest Vulnerability
+                Look up or add CVE
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Query NVD, CISA KEV, EPSS &amp; FIRST catalogues or define custom flaw
+                Fetch from NVD, CISA KEV, and EPSS or enter details manually
               </p>
             </div>
           </div>
@@ -216,14 +216,14 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs">
           <div className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
             <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">
-              1. Enter CVE Identifier (NVD, CISA KEV &amp; EPSS Live Query)
+              1. CVE identifier lookup
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={cveId}
                 onChange={(e) => setCveId(e.target.value)}
-                placeholder="e.g. CVE-2024-3400 or CVE-2021-44228"
+                placeholder="CVE-2024-3400"
                 className="flex-1 px-3 py-2 text-xs font-mono font-medium uppercase rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               <Button
@@ -234,7 +234,7 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
                 icon={<FiLink className="w-3.5 h-3.5" />}
                 className="shrink-0"
               >
-                Look Up CVE Details
+                Fetch details
               </Button>
             </div>
             {lookupStatus && (
@@ -272,7 +272,7 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
 
             <div className="flex flex-col justify-between">
               <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">
-                CISA KEV Exploitation Status
+                CISA KEV status
               </label>
               <button
                 type="button"
@@ -283,7 +283,7 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
                     : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                 }`}
               >
-                <span>{inKev ? 'Listed in CISA KEV (+Active Weight)' : 'Not in CISA KEV (0.0)'}</span>
+                <span>{inKev ? 'Listed in CISA KEV' : 'Not in CISA KEV'}</span>
                 {inKev && <FiCheck className="w-4 h-4" />}
               </button>
             </div>
@@ -293,14 +293,14 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
             <div>
               <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 flex items-center space-x-1">
                 <FiServer className="w-3 h-3" />
-                <span>Target Host Asset</span>
+                <span>Target host</span>
               </label>
               <select
                 value={selectedAssetId}
                 onChange={(e) => setSelectedAssetId(e.target.value)}
                 className="w-full px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
               >
-                <option value="">Unmapped Asset (Conservative)</option>
+                <option value="">Unmapped host (default weights)</option>
                 {assets.map((a) => (
                   <option key={a.asset_id} value={a.asset_id}>
                     {a.asset_id} &bull; {a.hostname} (Tier {a.criticality.toUpperCase()})
@@ -311,13 +311,13 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
 
             <div>
               <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 block">
-                Affected Software Component
+                Affected package
               </label>
               <input
                 type="text"
                 value={affectedProducts}
                 onChange={(e) => setAffectedProducts(e.target.value)}
-                placeholder="Vendor, Product or CPE"
+                placeholder="Vendor or product name"
                 className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none"
               />
             </div>
@@ -325,13 +325,13 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
 
           <div>
             <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 block">
-              Vulnerability Description
+              Description
             </label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Summary of flaw mechanism, affected service, or attack vector..."
+              placeholder="Short summary of the flaw and affected component"
               className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none leading-relaxed"
             />
           </div>
@@ -339,10 +339,10 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
           <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div>
               <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider block">
-                Calculated Operational Risk
+                Calculated priority score
               </span>
               <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">
-                {matchedAsset ? `${matchedAsset.criticality} Criticality &bull; ${matchedAsset.exposure.replace('_', ' ')}` : 'Default unmapped posture'}
+                {matchedAsset ? `${matchedAsset.criticality} criticality &bull; ${matchedAsset.exposure.replace('_', ' ')}` : 'Default unmapped weights'}
                 {typeof epssScore === 'number' && ` &bull; EPSS ${(epssScore * 100).toFixed(2)}%`}
               </span>
             </div>
@@ -358,7 +358,7 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
 
           <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
             <Badge color="slate" size="xs">
-              Live Risk Scoring
+              Live scoring
             </Badge>
             <div className="flex items-center space-x-2">
               <Button type="button" variant="secondary" size="sm" onClick={onClose}>
@@ -370,7 +370,7 @@ export const CustomCveModal: React.FC<CustomCveModalProps> = ({
                 size="sm"
                 icon={<FiPlus className="w-3.5 h-3.5" />}
               >
-                Add to Dashboard
+                Add CVE
               </Button>
             </div>
           </div>

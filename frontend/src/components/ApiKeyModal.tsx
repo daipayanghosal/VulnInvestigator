@@ -48,10 +48,10 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Google Gemini API Key
+                Gemini API Key
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Configure generative model access
+                Used in your browser for AI reports
               </p>
             </div>
           </div>
@@ -78,7 +78,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
               className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
             />
             <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              Stored locally in your browser (<code className="font-mono text-slate-700 dark:text-slate-300">localStorage</code>). Sent directly to Google&rsquo;s official API endpoint; zero third-party proxy storage.
+              Saved locally in browser (<code className="font-mono text-slate-700 dark:text-slate-300">localStorage</code>) and sent directly to Google without any intermediary server.
             </p>
           </div>
 
@@ -117,7 +117,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                 size="sm"
                 icon={isSaved ? <FiCheck className="w-3.5 h-3.5" /> : undefined}
               >
-                {isSaved ? 'Saved!' : 'Save Key'}
+                {isSaved ? 'Saved' : 'Save key'}
               </Button>
             </div>
           </div>

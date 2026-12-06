@@ -9,10 +9,10 @@ import {
 
 export const DEFAULT_SCORING_CONFIG: ScoringConfig = {
   weights: {
-    cvss: 0.35,
-    kev: 0.30,
-    asset_criticality: 0.20,
-    exposure: 0.15,
+    cvss: 0.2571,
+    kev: 0.3668,
+    asset_criticality: 0.1855,
+    exposure: 0.1906,
   },
   asset_criticality: {
     critical: 1.0,
@@ -118,29 +118,29 @@ export function generateExecutiveVerdict(
 
   if (vuln.in_kev && vuln.rank_displacement > 200) {
     return (
-      `URGENT ESCALATION: Although its CVSS base score is ${vuln.cvss_score.toFixed(1)}, ` +
-      `${vuln.cve_id} is confirmed under active exploitation in the CISA KEV catalog (+${vuln.rank_displacement} rank displacement) ` +
+      `Escalated: CVSS base score is ${vuln.cvss_score.toFixed(1)}, ` +
+      `but ${vuln.cve_id} is listed in CISA KEV (+${vuln.rank_displacement} rank shift) ` +
       `and targets ${assetName}.`
     );
   }
 
   if (vuln.in_kev) {
     return (
-      `IMMEDIATE ACTION REQUIRED: ${vuln.cve_id} combines high technical severity (CVSS ${vuln.cvss_score.toFixed(1)}) ` +
-      `with active CISA KEV exploitation targeting ${assetName} (contextual score ${breakdown.total_score.toFixed(3)}).`
+      `Immediate action: ${vuln.cve_id} combines CVSS ${vuln.cvss_score.toFixed(1)} ` +
+      `with an active CISA KEV listing on ${assetName} (priority score ${breakdown.total_score.toFixed(3)}).`
     );
   }
 
   if (!vuln.in_kev && vuln.rank_displacement < -200) {
     return (
-      `STRATEGIC DE-ESCALATION: Despite a CVSS score of ${vuln.cvss_score.toFixed(1)}, ` +
-      `${vuln.cve_id} lacks CISA KEV confirmation and affects ${assetName}, lowering priority by ` +
-      `${Math.abs(vuln.rank_displacement)} ranks below active threats.`
+      `Lower priority: CVSS base score is ${vuln.cvss_score.toFixed(1)}, ` +
+      `but ${vuln.cve_id} has no CISA KEV listing on ${assetName}, dropping priority by ` +
+      `${Math.abs(vuln.rank_displacement)} ranks.`
     );
   }
 
   return (
-    `CONTEXTUAL ALIGNMENT: ${vuln.cve_id} scores ${breakdown.total_score.toFixed(3)} against ${assetName} ` +
+    `Aligned: ${vuln.cve_id} scores ${breakdown.total_score.toFixed(3)} on ${assetName} ` +
     `(CVSS ${(breakdown.cvss_contrib * 100).toFixed(1)}% + KEV ${(breakdown.kev_contrib * 100).toFixed(1)}% + ` +
     `Asset ${(breakdown.asset_contrib * 100).toFixed(1)}% + Exposure ${(breakdown.expo_contrib * 100).toFixed(1)}%).`
   );

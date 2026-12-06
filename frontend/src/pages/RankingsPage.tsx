@@ -80,16 +80,16 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
         <div>
           <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
             <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-              Priority Matrix
+              Rankings
             </span>
             <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">CVSS vs Real-World Risk</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">CVSS vs priority score</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Vulnerability Priority Rankings
+            Vulnerability rankings
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Compare static lab severity (CVSS) against dynamic real-world exposure. See which flaws escalate due to active in-the-wild exploitation and which drop safely behind internal isolation.
+            Compare NVD CVSS base scores with asset-weighted priority rankings to see which flaws move up due to active exploits and public exposure.
           </p>
         </div>
 
@@ -99,28 +99,28 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
           icon={<FiPlus className="w-4 h-4" />}
           onClick={onOpenCustomCveModal}
         >
-          Add / Look Up CVE
+          Add CVE
         </Button>
       </div>
 
       {/* Non-Technical Guide */}
-      <ExecutiveGuide title="Quick Guide: Interpreting the Priority Shift">
+      <ExecutiveGuide title="How ranking shifts work">
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm leading-relaxed">
             <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                Baseline (Raw CVSS):
+                CVSS baseline
               </span>
               <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
-                Vendor severity evaluated in lab isolation. Over half of all public CVEs are tagged High or Critical regardless of whether any exploit exists, causing widespread alert fatigue.
+                Scores software flaws in isolation without exploit activity, host importance, or network reachability.
               </p>
             </div>
             <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                Re-Ranked (Real Risk):
+                Priority score
               </span>
               <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
-                Operational triage incorporating CISA KEV exploitation records, internet-facing exposure, and asset business criticality to ensure remediation targets active threats first.
+                Combines CVSS severity with CISA KEV status, network exposure, and asset criticality to order fixes.
               </p>
             </div>
           </div>
@@ -129,20 +129,20 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
             <div className="p-3 rounded-lg border border-rose-200/80 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20">
               <div className="font-semibold flex items-center space-x-1.5 mb-1 text-rose-700 dark:text-rose-400">
                 <FiArrowUpRight className="w-4 h-4" />
-                <span>Escalated (+ Shifts): Active Threats</span>
+                <span>Moved up (+): active or exposed flaws</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                Flaws with moderate CVSS (e.g. 5.5) actively weaponized in the wild against public edge gateways shoot directly to urgent remediation priority.
+                Moderate-CVSS bugs on public gateways with active exploits in CISA KEV move higher in the queue.
               </p>
             </div>
 
             <div className="p-3 rounded-lg border border-emerald-200/80 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20">
               <div className="font-semibold flex items-center space-x-1.5 mb-1 text-emerald-700 dark:text-emerald-400">
                 <FiArrowDownRight className="w-4 h-4" />
-                <span>Deprioritized (&minus; Shifts): Isolated Assets</span>
+                <span>Moved down (&minus;): isolated hosts</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                Severe CVSS 9.8 bugs residing on offline internal hosts with zero weaponization records drop down, preventing wasted engineering hours.
+                High-CVSS bugs on internal servers without known exploits drop below active internet-facing threats.
               </p>
             </div>
           </div>
@@ -158,7 +158,7 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search CVE ID (e.g. CVE-2024-3094), asset ID, or keyword..."
+            placeholder="Search CVE ID, asset, or keyword"
             className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
           />
         </div>
@@ -221,15 +221,15 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
       </div>
 
       <div className="text-xs text-slate-500 dark:text-slate-400 px-1">
-        Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredVulns.length.toLocaleString()}</strong> of {vulnerabilities.length.toLocaleString()} vulnerabilities matching active criteria.
+        Showing <strong className="text-slate-900 dark:text-slate-100 font-mono">{filteredVulns.length.toLocaleString()}</strong> of {vulnerabilities.length.toLocaleString()} vulnerabilities
       </div>
 
       {/* Side-by-Side Dual Table View */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Left Table: CVSS Baseline Ranking */}
         <Panel
-          title="Raw CVSS Baseline (Lab Theory)"
-          subtitle="Vendor severity calculated in sterile laboratory isolation"
+          title="CVSS baseline"
+          subtitle="Sorted strictly by NVD CVSS base score"
           icon={<FiBarChart2 className="w-4 h-4 text-slate-500" />}
           accent="slate"
           badge={<Badge color="slate" size="xs">Top 20 CVSS</Badge>}
@@ -283,11 +283,11 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
 
         {/* Right Table: Contextual Risk Ranking */}
         <Panel
-          title="Real Risk Priority (In Production)"
-          subtitle="Multi-factor score: CVSS + CISA KEV + Server Value + Exposure"
+          title="Priority ranking"
+          subtitle="Sorted by CVSS, CISA KEV status, criticality, and exposure"
           icon={<FiCheckCircle className="w-4 h-4 text-indigo-500" />}
           accent="indigo"
-          badge={<Badge color="indigo" size="xs">Top 20 Operational</Badge>}
+          badge={<Badge color="indigo" size="xs">Top 20 priority</Badge>}
           noPadding
         >
           <div className="overflow-x-auto">
@@ -347,11 +347,11 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
 
       {/* Top 20 Displacements Matrix Table */}
       <Panel
-        title="Key Priority Shifts (Displacement vs CVSS)"
-        subtitle="Vulnerabilities exhibiting maximum divergence from standard CVSS baseline"
+        title="Largest rank shifts"
+        subtitle="Vulnerabilities with the largest position change from CVSS order"
         icon={<FiSliders className="w-4 h-4 text-slate-500" />}
         accent="slate"
-        badge={<Badge color="slate" size="xs">{`N = ${vulnerabilities.length.toLocaleString()} CVEs`}</Badge>}
+        badge={<Badge color="slate" size="xs">{`${vulnerabilities.length.toLocaleString()} CVEs`}</Badge>}
         noPadding
       >
         <div className="overflow-x-auto">
@@ -360,9 +360,9 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
               <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 <th className="py-2.5 px-3.5">CVE Identifier</th>
                 <th className="py-2.5 px-3.5">CVSS (Rank)</th>
-                <th className="py-2.5 px-3.5">Real Risk (Rank)</th>
+                <th className="py-2.5 px-3.5">Priority (Rank)</th>
                 <th className="py-2.5 px-3.5">Shift</th>
-                <th className="py-2.5 px-3.5">Operational Driver</th>
+                <th className="py-2.5 px-3.5">Reason</th>
                 <th className="py-2.5 px-3.5 text-right">Action</th>
               </tr>
             </thead>
@@ -416,10 +416,10 @@ export const RankingsPage: React.FC<RankingsPageProps> = ({
                     </td>
                     <td className="py-2.5 px-3.5 text-xs text-slate-600 dark:text-slate-400 font-sans max-w-sm truncate">
                       {isEsc
-                        ? `Urgent: Actively exploited in the wild on ${v.matched_asset_id}.`
+                        ? `In CISA KEV on ${v.matched_asset_id || 'unmapped host'}`
                         : isDeesc
-                        ? `Deprioritized: Internal asset with no weaponized exploits.`
-                        : 'Identical standing.'}
+                        ? 'Internal asset with no KEV exploit record'
+                        : 'No rank change'}
                     </td>
                     <td className="py-2.5 px-3.5 text-right font-sans">
                       <button

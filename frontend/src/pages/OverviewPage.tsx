@@ -46,15 +46,15 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-              Threat Intelligence
+              Overview
             </span>
-            <span className="text-xs text-slate-400 dark:text-slate-500">Live operational status</span>
+            <span className="text-xs text-slate-400 dark:text-slate-500">Portfolio telemetry</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            Threat Landscape Dashboard
+            Vulnerability overview
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Multi-factor vulnerability prioritization synthesizing live CISA KEV weaponization, corporate network exposure, and asset criticality.
+            Rank vulnerabilities using CISA KEV exploit activity, network exposure, and asset criticality.
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             size="sm"
             onClick={onNavigateToInvestigation}
           >
-            Investigate a Bug
+            Investigate CVE
           </Button>
           <Button
             variant="primary"
@@ -72,7 +72,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             icon={<FiSearch className="w-3.5 h-3.5" />}
             onClick={onNavigateToRankings}
           >
-            View All Rankings
+            View all rankings
           </Button>
         </div>
       </div>
@@ -83,33 +83,33 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
       {/* 4 Primary KPI Blocks */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiTile
-          label="Cataloged Vulnerabilities"
+          label="Total vulnerabilities"
           value={totalCves.toLocaleString()}
-          sublabel="NIST NVD corpus ingested"
+          sublabel="From NVD and KEV feeds"
           icon={<FiDatabase className="w-4 h-4" />}
           badge={<Badge variant="cyan" size="xs">NVD</Badge>}
         />
 
         <KpiTile
-          label="Actively Exploited"
+          label="Active exploits"
           value={inKevCount.toLocaleString()}
-          sublabel="Confirmed in CISA KEV catalog"
+          sublabel="Listed in CISA KEV"
           icon={<RiFireLine className="w-4 h-4 text-rose-500" />}
           badge={<Badge variant="pink" size="xs">Active</Badge>}
         />
 
         <KpiTile
-          label="Critical Triage Required"
+          label="Critical priority"
           value={criticalCount.toLocaleString()}
-          sublabel="Score ≥ 0.80 immediate action"
+          sublabel="Priority score >= 0.80"
           icon={<FiAlertTriangle className="w-4 h-4 text-amber-500" />}
           badge={<Badge variant="orange" size="xs">Tier 1</Badge>}
         />
 
         <KpiTile
-          label="Evaluated with CVSS"
+          label="Scored with CVSS"
           value={hasCvssCount.toLocaleString()}
-          sublabel={`${cvssCoveragePct}% baseline coverage`}
+          sublabel={`${cvssCoveragePct}% base score coverage`}
           icon={<FiCheckCircle className="w-4 h-4 text-emerald-500" />}
           badge={<Badge variant="lime" size="xs">Scored</Badge>}
         />
@@ -120,8 +120,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         {/* Left: Top 5 Highest Priority Table (7 Cols) */}
         <div className="lg:col-span-7">
           <Panel
-            title="Highest Priority Vulnerabilities"
-            subtitle="Prioritized by real-world danger: active attacks, public exposure, and server value"
+            title="Top priority vulnerabilities"
+            subtitle="Ordered by exploit activity, host exposure, and asset criticality"
             icon={<FiLayers className="w-4 h-4" />}
             actions={
               <Button
@@ -141,9 +141,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                   <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/20">
                     <th className="py-3 px-4 font-medium">Rank</th>
                     <th className="py-3 px-4 font-medium">Vulnerability</th>
-                    <th className="py-3 px-4 font-medium">Raw CVSS</th>
-                    <th className="py-3 px-4 font-medium">In KEV?</th>
-                    <th className="py-3 px-4 font-medium">Real Risk</th>
+                    <th className="py-3 px-4 font-medium">CVSS</th>
+                    <th className="py-3 px-4 font-medium">KEV</th>
+                    <th className="py-3 px-4 font-medium">Priority</th>
                     <th className="py-3 px-4 font-medium text-right">Action</th>
                   </tr>
                 </thead>

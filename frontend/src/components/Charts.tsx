@@ -27,10 +27,10 @@ export const Top10BarChart: React.FC<Top10BarChartProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800 mb-4 gap-2">
         <div>
           <h4 className="text-xs sm:text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            Top 10 Vulnerabilities by Real Risk
+            Top 10 priority vulnerabilities
           </h4>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Operational triage combining intrinsic CVSS, KEV weaponization &amp; perimeter exposure
+            Scored by CVSS, CISA KEV status, host criticality, and exposure
           </p>
         </div>
         <div className="flex items-center space-x-1.5 text-xs">
@@ -120,10 +120,10 @@ export const DisplacementHistogram: React.FC<DisplacementHistogramProps> = ({
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs">
       <div className="pb-3.5 border-b border-slate-100 dark:border-slate-800 mb-4">
         <h4 className="text-xs sm:text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          Rank Displacement Distribution (N = {computedTotal.toLocaleString()} CVEs)
+          Rank displacement distribution ({computedTotal.toLocaleString()} CVEs)
         </h4>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-          Quantifying rank shifts between Static CVSS and Contextual Multi-Factor Engine
+          Position change between CVSS base rank and priority rank
         </p>
       </div>
 
@@ -166,15 +166,15 @@ export const DisplacementHistogram: React.FC<DisplacementHistogramProps> = ({
       <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800">
         <span className="flex items-center space-x-1.5">
           <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-          <span>Deprioritized (Internal / Safe)</span>
+          <span>Moved down (internal or non-KEV)</span>
         </span>
         <span className="flex items-center space-x-1.5">
           <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block" />
-          <span>Zero Shift</span>
+          <span>Unchanged</span>
         </span>
         <span className="flex items-center space-x-1.5">
           <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" />
-          <span>Escalated (Active Wild Threat)</span>
+          <span>Moved up (KEV or exposed)</span>
         </span>
       </div>
     </div>
@@ -195,10 +195,10 @@ export const KendallTauGauge: React.FC<KendallTauGaugeProps> = ({ tau, value }) 
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
       <div className="pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
         <h4 className="text-xs sm:text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          Kendall&rsquo;s Tau (&tau;) Rank Correlation
+          Kendall&rsquo;s Tau (&tau;) rank correlation
         </h4>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-          Concordance metric proving non-trivial reordering away from CVSS Base
+          Measures rank agreement against CVSS base order
         </p>
       </div>
 
@@ -234,21 +234,22 @@ export const KendallTauGauge: React.FC<KendallTauGaugeProps> = ({ tau, value }) 
         </div>
 
         <div className="w-48 flex justify-between text-[10px] font-mono text-slate-400 font-medium mt-1">
-          <span>0.0 (Random)</span>
+          <span>0.0 (Independent)</span>
           <span>0.5 (Moderate)</span>
           <span>1.0 (Identical)</span>
         </div>
       </div>
 
+      {/* // TODO: add real metric for statistical p-value if permutation significance test is exported */}
       <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs space-y-1 mt-2">
         <div className="flex items-center justify-between">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Statistical Significance:</span>
-          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-            p &lt; 0.001 (Significant)
+          <span className="text-slate-500 dark:text-slate-400 font-medium">Reordered CVE pairs</span>
+          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+            ~{discordantPct}% discordant
           </span>
         </div>
         <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-          &tau; = {currentTau.toFixed(4)} confirms structural reordering (~{discordantPct}% discordant pairs): lab CVSS order is fundamentally adapted to active threats and asset exposure.
+          &tau; = {currentTau.toFixed(4)} indicates roughly {discordantPct}% of vulnerability pairs swap order when exploit and host factors are applied.
         </p>
       </div>
     </div>

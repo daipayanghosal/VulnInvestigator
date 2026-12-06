@@ -22,6 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import yaml
 
@@ -34,8 +35,13 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_SCORING_YAML = Path(__file__).resolve().parents[2] / "config" / "scoring.yaml"
 
-# Fallback constants used only if config/scoring.yaml is unavailable
-_FALLBACK_WEIGHTS = {"cvss": 0.35, "kev": 0.30, "asset_criticality": 0.20, "exposure": 0.15}
+# Fallback CRITIC data-driven weights used only if config/scoring.yaml is unavailable
+_FALLBACK_WEIGHTS = {
+    "cvss": 0.2571,
+    "kev": 0.3668,
+    "asset_criticality": 0.1855,
+    "exposure": 0.1906,
+}
 _FALLBACK_CRITICALITY = {"critical": 1.0, "high": 0.75, "medium": 0.50, "low": 0.25, "unknown": 0.10}
 _FALLBACK_EXPOSURE = {
     "internet_facing": 1.0, "dmz": 0.75, "internal": 0.50, "restricted": 0.25, "air_gapped": 0.0
@@ -98,6 +104,29 @@ class ContextualRiskScorer:
             )
         logger.info("ContextualRiskScorer initialised (weights=%s)", self.weights)
 
+    @classmethod
+    def from_critic_data(
+        cls,
+        vuln_df: pd.DataFrame,
+        asset_inventory: list[dict[str, Any]],
+        asset_config: dict[str, float] | None = None,
+        exposure_config: dict[str, float] | None = None,
+        bands_config: dict[str, float] | None = None,
+    ) -> "ContextualRiskScorer":
+        """Construct a scorer whose weights are derived via CRITIC over *vuln_df*."""
+        derived = compute_critic_weights(
+            vuln_df=vuln_df,
+            asset_inventory=asset_inventory,
+            asset_config=asset_config,
+            exposure_config=exposure_config,
+        )
+        return cls(
+            weights_config=derived,
+            asset_config=asset_config,
+            exposure_config=exposure_config,
+            bands_config=bands_config,
+        )
+
     # ------------------------------------------------------------------
     # Single-row scoring
     # ------------------------------------------------------------------
@@ -122,37 +151,18 @@ class ContextualRiskScorer:
             Contextual risk score in [0.0, 1.0].
         """
         w = self.weights
-
-        # 1. CVSS normalised to [0, 1]
-        raw_cvss = row.get("cvss_v3_score", None)
-        if pd.isna(raw_cvss) or raw_cvss is None:
-            cvss_norm = 0.0
-        else:
-            cvss_norm = float(raw_cvss) / 10.0
-
-        # 2. KEV flag (binary)
-        in_kev_raw = row.get("in_kev", False)
-        kev_flag = 1.0 if bool(in_kev_raw) else 0.0
-
-        # 3. Asset criticality
-        if asset:
-            crit_tier = asset.get("criticality", "unknown").lower()
-            asset_crit = self.asset_criticality_map.get(
-                crit_tier, self.asset_criticality_map.get("unknown", 0.10)
-            )
-            # 4. Exposure
-            exp_tier = asset.get("exposure", "internal").lower()
-            exposure = self.exposure_map.get(exp_tier, self.exposure_map.get("internal", 0.50))
-        else:
-            # No matched asset — use conservative defaults
-            asset_crit = self.asset_criticality_map.get("unknown", 0.10)
-            exposure = self.exposure_map.get("internal", 0.50)
+        cvss_norm, kev_flag, asset_crit, exposure = _extract_factor_values(
+            row=row,
+            asset=asset,
+            asset_criticality_map=self.asset_criticality_map,
+            exposure_map=self.exposure_map,
+        )
 
         score = (
-            w.get("cvss", 0.35) * cvss_norm
-            + w.get("kev", 0.30) * kev_flag
-            + w.get("asset_criticality", 0.20) * asset_crit
-            + w.get("exposure", 0.15) * exposure
+            w.get("cvss", _FALLBACK_WEIGHTS["cvss"]) * cvss_norm
+            + w.get("kev", _FALLBACK_WEIGHTS["kev"]) * kev_flag
+            + w.get("asset_criticality", _FALLBACK_WEIGHTS["asset_criticality"]) * asset_crit
+            + w.get("exposure", _FALLBACK_WEIGHTS["exposure"]) * exposure
         )
 
         # Clamp to [0, 1]
@@ -255,9 +265,87 @@ class ContextualRiskScorer:
         return "Low"
 
 
+def compute_critic_weights(
+    vuln_df: pd.DataFrame,
+    asset_inventory: list[dict[str, Any]],
+    asset_config: dict[str, float] | None = None,
+    exposure_config: dict[str, float] | None = None,
+) -> dict[str, float]:
+    """Derive objective factor weights via CRITIC (Diakoulaki et al., 1995).
+
+    Computes ``w_j = C_j / sum(C_k)`` where ``C_j = std_j * sum_k(1 - r_jk)``
+    over normalised ``[cvss, kev, asset_criticality, exposure]`` vectors.
+    Falls back to equal ``0.25`` weights if input has fewer than 2 rows or zero
+    aggregate information content.
+    """
+    keys = ("cvss", "kev", "asset_criticality", "exposure")
+    if vuln_df.empty or len(vuln_df) < 2:
+        return {k: 0.25 for k in keys}
+
+    cfg = load_scoring_config()
+    crit_map = asset_config or dict(cfg.get("asset_criticality", _FALLBACK_CRITICALITY))
+    exp_map = exposure_config or dict(cfg.get("exposure", _FALLBACK_EXPOSURE))
+
+    assets_by_id = {str(a.get("asset_id")): a for a in asset_inventory if a.get("asset_id")}
+    rows_matrix: list[tuple[float, float, float, float]] = []
+    for _, row in vuln_df.iterrows():
+        matched_id = row.get("matched_asset_id")
+        if matched_id and str(matched_id) in assets_by_id:
+            asset = assets_by_id[str(matched_id)]
+        else:
+            asset, _ = match_vulnerability_to_asset(row, asset_inventory)
+        rows_matrix.append(_extract_factor_values(row, asset, crit_map, exp_map))
+
+    X = np.asarray(rows_matrix, dtype=float)
+    stds = np.std(X, axis=0, ddof=0)
+
+    # Constant columns produce NaN correlation rows/cols; zero std already sets info_j = 0
+    corr = np.corrcoef(X, rowvar=False)
+    corr = np.nan_to_num(corr, nan=0.0)
+    np.fill_diagonal(corr, 1.0)
+
+    info = stds * np.sum(1.0 - corr, axis=1)
+    total_info = float(np.sum(info))
+    if total_info <= 1e-12:
+        return {k: 0.25 for k in keys}
+
+    raw_weights = info / total_info
+    rounded = [round(float(val), 4) for val in raw_weights]
+    diff = round(1.0 - sum(rounded), 4)
+    if diff != 0.0:
+        max_idx = int(np.argmax(raw_weights))
+        rounded[max_idx] = round(rounded[max_idx] + diff, 4)
+    return dict(zip(keys, rounded))
+
+
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+def _extract_factor_values(
+    row: pd.Series,
+    asset: dict[str, Any] | None,
+    asset_criticality_map: dict[str, float],
+    exposure_map: dict[str, float],
+) -> tuple[float, float, float, float]:
+    """Return normalised ``(cvss_norm, kev_flag, asset_crit, exposure)`` in ``[0, 1]``."""
+    raw_cvss = row.get("cvss_v3_score", row.get("cvss_score", None))
+    cvss_norm = 0.0 if (pd.isna(raw_cvss) or raw_cvss is None) else float(raw_cvss) / 10.0
+    kev_flag = 1.0 if bool(row.get("in_kev", False)) else 0.0
+
+    if asset:
+        crit_tier = str(asset.get("criticality", "unknown")).lower()
+        asset_crit = asset_criticality_map.get(
+            crit_tier, asset_criticality_map.get("unknown", 0.10)
+        )
+        exp_tier = str(asset.get("exposure", "internal")).lower()
+        exposure = exposure_map.get(exp_tier, exposure_map.get("internal", 0.50))
+    else:
+        asset_crit = asset_criticality_map.get("unknown", 0.10)
+        exposure = exposure_map.get("internal", 0.50)
+
+    return cvss_norm, kev_flag, asset_crit, exposure
+
 
 def _extract_keywords_from_products(affected_products: str) -> list[str]:
     """Delegate product keyword extraction to canonical inventory matcher."""

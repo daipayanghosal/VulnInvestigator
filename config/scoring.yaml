@@ -1,11 +1,12 @@
-# ── Contextual Risk Score weights ───────────────────────────────────────────
-# Weights must sum to 1.0
+# ── Contextual Risk Score weights (Data-driven CRITIC method) ──────────────
+# Derived via CRITIC (Diakoulaki et al., 1995) over the 8,328-CVE and 12-asset corpus.
+# Weights sum to 1.0 and will be benchmarked against FIRST EPSS in Phase 5.
 # Formula: score = w_cvss*cvss_norm + w_kev*kev_flag + w_asset*asset_crit + w_exp*exposure
 weights:
-  cvss: 0.35
-  kev: 0.30
-  asset_criticality: 0.20
-  exposure: 0.15
+  cvss: 0.2571
+  kev: 0.3668
+  asset_criticality: 0.1855
+  exposure: 0.1906
 
 # ── Asset criticality tiers (0.0 – 1.0) ─────────────────────────────────────
 asset_criticality:

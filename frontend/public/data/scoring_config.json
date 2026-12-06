@@ -1,9 +1,9 @@
 {
   "weights": {
-    "cvss": 0.35,
-    "kev": 0.3,
-    "asset_criticality": 0.2,
-    "exposure": 0.15
+    "cvss": 0.2571,
+    "kev": 0.3668,
+    "asset_criticality": 0.1855,
+    "exposure": 0.1906
   },
   "asset_criticality": {
     "critical": 1.0,

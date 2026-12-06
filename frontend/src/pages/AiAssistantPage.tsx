@@ -126,18 +126,18 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
         <div>
           <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
             <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-              AI Incident Response
+              AI report
             </span>
             <span className="text-slate-300 dark:text-slate-700">&bull;</span>
             <Badge color="emerald" size="xs">
-              Fact-Checked
+              Citation checked
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Threat Intelligence &amp; Hunting Dossier
+            Incident report and hunting queries
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Generate an evidence-grounded incident report powered by Gemini. Real server telemetry logs and CVE records are cited directly, with unverified assumptions clearly flagged.
+            Draft a Gemini summary citing local host, CVE, and SIEM records. Claims without matching evidence are flagged.
           </p>
         </div>
 
@@ -148,7 +148,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
             onClick={onOpenKeyModal}
             icon={<FiKey className="w-4 h-4" />}
           >
-            {hasApiKey ? 'Key Configured' : 'Configure Gemini Key'}
+            {hasApiKey ? 'Key configured' : 'Add Gemini key'}
           </Button>
 
           <Button
@@ -164,40 +164,40 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
               )
             }
           >
-            {isLoading ? 'Analyzing...' : 'Run AI Report'}
+            {isLoading ? 'Running...' : 'Run report'}
           </Button>
         </div>
       </div>
 
       {/* Non-Technical Guide */}
-      <ExecutiveGuide title="Quick Guide: Zero-Hallucination Evidence Grounding">
+      <ExecutiveGuide title="How report verification works">
         <div className="space-y-3">
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Standard AI chatbots frequently hallucinate CVE numbers, imaginary IPs, and broken commands. VulnInvestigator enforces <strong>mathematical evidence grounding</strong> across three strict guardrails:
+            Reports pass through three checks to keep generated identifiers tied to loaded records:
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1">
             <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                1. Bounded Context Bundles
+                1. Scoped input
               </span>
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                The generative model receives strictly verified records from your asset topology and SIEM security logs&mdash;zero open-ended speculation.
+                The model receives only the selected CVE, matched host details, techniques, and log events.
               </p>
             </div>
             <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                2. Mandatory Citation Verification
+                2. Citation matching
               </span>
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Every generated statement must cross-reference verified CVE identifiers, ATT&amp;CK technique codes, or log telemetry event IDs.
+                Every cited CVE ID, ATT&amp;CK technique, IP, and event ID is matched against the evidence bundle.
               </p>
             </div>
             <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                3. Explicit Uncertainty Flags
+                3. Flagged assumptions
               </span>
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Hypotheses lacking direct telemetry proof are clearly tagged with uncertainty warnings so analysts distinguish facts from inferences.
+                Lines marked [UNSUPPORTED] or referencing unknown identifiers are highlighted for review.
               </p>
             </div>
           </div>
@@ -210,7 +210,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
         <div className="flex items-center space-x-3 flex-wrap gap-y-2 text-xs">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           <span className="font-medium text-slate-400 uppercase tracking-wider text-[11px]">
-            Target Host:
+            Target host
           </span>
           <Badge color="indigo" size="sm">
             {activeVuln.cve_id}
@@ -227,7 +227,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
         {/* Right: Scores & Target Dropdown Selector */}
         <div className="flex items-center space-x-2 flex-wrap gap-y-2 text-xs">
           <Badge color="indigo" size="sm">
-            Real Risk: {activeVuln.risk_score.toFixed(3)}
+            Priority: {activeVuln.risk_score.toFixed(3)}
           </Badge>
           <Badge color="slate" size="sm">
             CVSS {activeVuln.cvss_score.toFixed(1)}
@@ -266,10 +266,10 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
           </div>
           <div>
             <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Generating Evidence-Grounded AI Report...
+              Generating report...
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Correlating server telemetry logs, validating CVE records, and mathematically verifying citations.
+              Sending evidence bundle to Gemini and checking returned citations.
             </p>
           </div>
         </div>
@@ -279,7 +279,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
       {errorMsg && (
         <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 text-xs font-medium flex items-center space-x-2">
           <FiAlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
-          <span>Investigation error: {errorMsg}</span>
+          <span>Report error: {errorMsg}</span>
         </div>
       )}
 
@@ -289,32 +289,32 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
           {/* Evidence Grounding Scoreboard Tiles */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <KpiTile
-              title="Fact-Checked Accuracy"
+              title="Citation match rate"
               value={`${report.grounding_score.toFixed(1)}%`}
-              badge="High Confidence"
+              badge="Verified"
               accentColor="cyan"
-              subtitle="Percentage of claims directly backed by verified server logs and CVE records"
+              subtitle="Share of extracted entity tokens matched to input records"
             />
             <KpiTile
-              title="Verified Fact Citations"
+              title="Verified citations"
               value={report.citations_found}
-              badge="Data Verified"
+              badge="Matched"
               accentColor="indigo"
-              subtitle="Exact CVE IDs, MITRE techniques, hostnames, and log event IDs cited"
+              subtitle="CVE IDs, MITRE techniques, hostnames, and event IDs found"
             />
             <KpiTile
-              title="Flagged Assumptions"
+              title="Unverified claims"
               value={report.unsupported_claims_count}
-              badge={report.unsupported_claims_count === 0 ? 'Zero Hallucinations' : 'Flagged Inferences'}
+              badge={report.unsupported_claims_count === 0 ? 'None' : 'Flagged'}
               accentColor={report.unsupported_claims_count === 0 ? 'emerald' : 'amber'}
-              subtitle="Educated inferences highlighted so analysts never mistake a guess for a fact"
+              subtitle="Statements marked unsupported or referencing unknown tokens"
             />
           </div>
 
           {/* Corroborated Citations Ribbon */}
           <Panel
-            title="Verified Fact Citations"
-            subtitle="Specific CVE IDs, server names, and log event IDs verified in telemetry"
+            title="Verified citations"
+            subtitle="CVE IDs, hosts, techniques, and log event IDs matched in loaded data"
             accent="slate"
           >
             <div className="flex flex-wrap gap-2 pt-1 font-mono">
@@ -335,8 +335,8 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
             title={report.title}
             subtitle={
               report.is_live
-                ? 'Generated live via Google Gemini using real server logs and CVE records'
-                : 'Verified benchmark threat incident report'
+                ? 'Generated via Gemini from loaded logs and CVE records'
+                : 'Evidence brief built from loaded records'
             }
             accent="indigo"
             actions={
@@ -352,7 +352,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
                   )
                 }
               >
-                {copiedDossier ? 'Report Copied!' : 'Copy Report'}
+                {copiedDossier ? 'Report copied' : 'Copy report'}
               </Button>
             }
             footer={
@@ -360,11 +360,11 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
                 <div className="flex items-center space-x-2">
                   <FiZap className="w-4 h-4 text-indigo-500" />
                   <span className="font-sans">
-                    Fact Check: 100% of statements checked against server inventory &amp; SIEM telemetry
+                    Entity citations checked against loaded asset and log records
                   </span>
                 </div>
                 <span>
-                  Timestamp: {report.generated_at ? new Date(report.generated_at).toLocaleString() : 'N/A'}
+                  Generated: {report.generated_at ? new Date(report.generated_at).toLocaleString() : 'N/A'}
                 </span>
               </div>
             }

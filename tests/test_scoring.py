@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 
 from src.scoring.baseline import CVSSBaselineScorer
-from src.scoring.contextual import ContextualRiskScorer
+from src.scoring.contextual import ContextualRiskScorer, compute_critic_weights
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -184,3 +184,25 @@ class TestContextualRiskScorer:
         high_score = contextual_scorer.score_vulnerability(row, critical_asset)
         low_score = contextual_scorer.score_vulnerability(row, low_asset)
         assert high_score > low_score
+
+    def test_compute_critic_weights_valid_and_constant_safe(
+        self, sample_vuln_df: pd.DataFrame, sample_assets: list[dict]
+    ) -> None:
+        weights = compute_critic_weights(sample_vuln_df, sample_assets)
+        assert set(weights.keys()) == {"cvss", "kev", "asset_criticality", "exposure"}
+        assert abs(sum(weights.values()) - 1.0) < 1e-6
+        assert all(v >= 0.0 for v in weights.values())
+
+        # Zero-variance / tiny input safely falls back to equal weights
+        single = sample_vuln_df.iloc[:1]
+        assert compute_critic_weights(single, sample_assets) == {
+            "cvss": 0.25, "kev": 0.25, "asset_criticality": 0.25, "exposure": 0.25
+        }
+
+    def test_from_critic_data_scorer(
+        self, sample_vuln_df: pd.DataFrame, sample_assets: list[dict]
+    ) -> None:
+        scorer = ContextualRiskScorer.from_critic_data(sample_vuln_df, sample_assets)
+        result = scorer.score_dataframe(sample_vuln_df, sample_assets)
+        assert abs(sum(scorer.weights.values()) - 1.0) < 1e-6
+        assert result["risk_score"].between(0.0, 1.0).all()

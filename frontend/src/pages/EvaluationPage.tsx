@@ -87,18 +87,18 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
         <div>
           <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
             <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-              System Benchmarks
+              Benchmarks
             </span>
             <span className="text-slate-300 dark:text-slate-700">&bull;</span>
             <Badge color="indigo" size="xs">
-              N = {data.summary.total_cves.toLocaleString()} Vulnerabilities
+              {data.summary.total_cves.toLocaleString()} CVEs
             </Badge>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Performance Benchmarks &amp; Empirical Validation
+            Ranking and citation benchmarks
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Evaluates contextual scoring against the raw CVSS baseline: Kendall&rsquo;s Tau displacement, nDCG@10 queue quality, evidence citation rates, and dirty-data stress tests.
+            Measures ranking shifts against CVSS, top-k queue accuracy, citation match rates, and edge-case tests.
           </p>
         </div>
 
@@ -115,7 +115,7 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
             )
           }
         >
-          {isRunning ? 'Evaluating...' : 'Re-Run Benchmarks'}
+          {isRunning ? 'Evaluating...' : 'Re-run benchmarks'}
         </Button>
       </div>
 
@@ -124,7 +124,7 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200">
             <span>
-              Calculating priority displacement &amp; queue accuracy across{' '}
+              Computing ranking metrics across{' '}
               {data.summary.total_cves.toLocaleString()} CVEs...
             </span>
             <span className="font-mono text-indigo-600 dark:text-indigo-400">{progress}%</span>
@@ -139,42 +139,42 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
       )}
 
       {/* Non-Technical Guide */}
-      <ExecutiveGuide title="Quick Guide: Interpreting Benchmark Metrics">
+      <ExecutiveGuide title="How to read these metrics">
         <div className="space-y-3">
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            These metrics empirically prove that VulnInvestigator catches real-world exposure far more effectively than static vendor scores alone:
+            These metrics compare priority rankings against raw CVSS and measure citation verification checks:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs pt-1">
             <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                Priority Reshuffle (&tau; = {data.ranking_metrics.kendall_tau.toFixed(4)})
+                Rank correlation (&tau; = {data.ranking_metrics.kendall_tau.toFixed(4)})
               </span>
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                A Kendall&rsquo;s Tau near 0.16 confirms ~{discordantPct}% of vulnerabilities are reordered based on weaponization and network exposure.
+                At {data.ranking_metrics.kendall_tau.toFixed(4)}, roughly {discordantPct}% of CVE pairs change order based on KEV and host data.
               </p>
             </div>
             <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                Top-10 Quality (nDCG@10 = {data.ranking_metrics.ndcg_at_10.toFixed(4)})
+                Top-10 accuracy (nDCG@10 = {data.ranking_metrics.ndcg_at_10.toFixed(4)})
               </span>
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Measures whether urgent remediation queues capture true emergencies. Raw CVSS exhibits a ~{cvssGapPct}% gap compared to operational risk.
+                Measures how closely CVSS base order matches top-10 priority threats (~{cvssGapPct}% gap).
               </p>
             </div>
             <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                {citationPct.toFixed(0)}% Citation Rate
+                {citationPct.toFixed(0)}% citation rate
               </span>
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Generated AI incident reports quote verified CVE records, hostnames, and SIEM timestamps with zero hallucinations.
+                Share of benchmark reports quoting entity identifiers found in source CVE and log data.
               </p>
             </div>
             <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                {passedTests}/{totalTests} Stress Tests Passed
+                {passedTests}/{totalTests} stress tests
               </span>
               <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Stress-tested against missing CVSS parameters, unmapped hosts, and corrupted telemetry without pipeline failures.
+                Checks missing CVSS values, unmapped hosts, and contradictory logs without crashes.
               </p>
             </div>
           </div>
@@ -185,42 +185,42 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
       <div>
         <div className="flex items-center space-x-2 mb-3">
           <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-            Statistical Correlation
+            Ranking metrics
           </span>
           <span className="text-slate-300 dark:text-slate-700">&bull;</span>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-            Benchmark Corpus (N = {data.summary.total_cves.toLocaleString()})
+            {data.summary.total_cves.toLocaleString()} CVEs evaluated
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KpiTile
-            title="Kendall's Tau (τ) Reshuffle"
+            title="Kendall's Tau (τ)"
             value={data.ranking_metrics.kendall_tau.toFixed(4)}
-            badge="Target: 0.30 - 0.70"
+            badge={`Reordered: ${discordantPct}%`}
             accentColor="cyan"
-            subtitle={`${discordantPct}% of bugs reordered for operational focus`}
+            subtitle="Pairwise rank concordance vs CVSS"
           />
           <KpiTile
-            title="Spearman's Rho (ρ) Trend"
+            title="Spearman's Rho (ρ)"
             value={data.ranking_metrics.spearman_rho.toFixed(4)}
-            badge="Monotonic Preserved"
+            badge="Rank trend"
             accentColor="yellow"
-            subtitle="Overall flaw severity monotonic trend preserved"
+            subtitle="Overall severity trend correlation"
           />
           <KpiTile
-            title="nDCG@10 Top-10 Focus"
+            title="nDCG@10"
             value={data.ranking_metrics.ndcg_at_10.toFixed(4)}
             badge={`Gap: ${cvssGapPct}%`}
             accentColor="pink"
-            subtitle="Captures true emergencies in top-10 remediation queue"
+            subtitle="Top-10 ranking alignment"
           />
           <KpiTile
-            title="nDCG@20 Queue Quality"
+            title="nDCG@20"
             value={data.ranking_metrics.ndcg_at_20.toFixed(4)}
-            badge="Queue Benchmark"
+            badge="Top 20"
             accentColor="purple"
-            subtitle="Evaluates high-priority triage across enterprise infrastructure"
+            subtitle="Top-20 queue alignment"
           />
         </div>
       </div>
@@ -229,8 +229,8 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4">
           <Panel
-            title="Priority Reshuffle Gauge (Kendall's Tau)"
-            subtitle="Target operational band: [0.30 - 0.70]"
+            title="Rank concordance (Kendall's Tau)"
+            subtitle={`Reordered pairs: ~${discordantPct}%`}
             accent="slate"
           >
             <KendallTauGauge value={data.ranking_metrics.kendall_tau} />
@@ -239,8 +239,8 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
 
         <div className="lg:col-span-8">
           <Panel
-            title="Priority Displacement Distribution"
-            subtitle="Histogram of rank shifts: CVSS baseline rank minus Real Risk rank"
+            title="Rank displacement distribution"
+            subtitle="Histogram of rank changes from CVSS to priority order"
             accent="indigo"
           >
             <DisplacementHistogram bins={data.histogram_bins} totalCves={data.summary.total_cves} />
@@ -250,38 +250,38 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
 
       {/* AI Evidence Grounding Benchmark Grid */}
       <Panel
-        title="AI Evidence Grounding &amp; Citation Telemetry"
-        subtitle="Mathematical verification ensuring model outputs cite empirical database telemetry"
+        title="AI citation and support telemetry"
+        subtitle="Automated checks matching cited tokens against loaded evidence bundles"
         accent="slate"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
           <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
             <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
-              Evidence Citation Rate
+              Evidence citation rate
             </span>
             <div className="text-2xl sm:text-3xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
               {citationPct.toFixed(1)}%
             </div>
             <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-              Target &ge; 95% &bull; {citationPct >= 95 ? 'Exceeded' : 'Monitored'}
+              Entities matched to input data
             </span>
           </div>
 
           <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
             <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
-              Factual Claim Support
+              Claim support rate
             </span>
             <div className="text-2xl sm:text-3xl font-bold font-mono text-indigo-600 dark:text-indigo-400">
               {supportPct.toFixed(1)}%
             </div>
             <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-              Target &ge; 80% &bull; {supportPct >= 80 ? 'Met' : 'Monitored'}
+              Claims backed by records
             </span>
           </div>
 
           <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
             <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
-              Flagged Inferences
+              Unverified claim rate
             </span>
             <div className="text-2xl sm:text-3xl font-bold font-mono text-amber-600 dark:text-amber-400">
               {hallucinationPct.toFixed(1)}%
@@ -293,13 +293,13 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
 
           <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
             <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
-              Average Confidence
+              Mean confidence
             </span>
             <div className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-slate-100">
               {confidencePct.toFixed(1)}%
             </div>
             <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-              Verified Grounded Pipeline
+              Average across scenarios
             </span>
           </div>
         </div>
@@ -307,8 +307,8 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
 
       {/* Failure-Mode Stress Testing Matrix */}
       <Panel
-        title="Edge-Case &amp; Corrupted Data Stress Tests"
-        subtitle="Verification against missing CVSS parameters, unmapped nodes, and corrupted telemetry logs"
+        title="Edge-case input tests"
+        subtitle="Tests missing CVSS values, unmapped hosts, and contradictory log feeds"
         accent="slate"
         actions={
           <Badge color={passedTests === totalTests ? 'emerald' : 'amber'} size="sm">

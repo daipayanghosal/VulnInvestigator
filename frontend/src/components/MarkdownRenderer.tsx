@@ -99,24 +99,24 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
                       {label}
                     </span>
                     <span className="hidden sm:inline text-[10px] font-bold opacity-75">
-                      // DEFENSIVE QUERY
+                      Query
                     </span>
                   </div>
 
                   <button
                     onClick={() => handleCopy(cleanCode, codeHash)}
                     className="neo-btn flex items-center space-x-1 px-2.5 py-1 border-2 border-black dark:border-[#2D3448] bg-[#C4A1FF] dark:bg-[#FACC15] text-black text-[10px] font-bold uppercase tracking-wider cursor-pointer"
-                    title="Copy verifiable query to clipboard"
+                    title="Copy query to clipboard"
                   >
                     {copiedCodeId === codeHash ? (
                       <>
                         <FiCheck className="w-3.5 h-3.5 stroke-[3]" />
-                        <span>COPIED!</span>
+                        <span>Copied</span>
                       </>
                     ) : (
                       <>
                         <FiCopy className="w-3 h-3 stroke-[2.5]" />
-                        <span>COPY QUERY</span>
+                        <span>Copy</span>
                       </>
                     )}
                   </button>
@@ -163,7 +163,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, cla
                   <FiAlertTriangle className="w-4 h-4 shrink-0 mt-0.5 stroke-[2.5]" />
                   <div className="text-xs">
                     <span className="font-mono font-bold uppercase text-[10px] tracking-wider bg-black dark:bg-[#202738] text-[#C4A1FF] dark:text-[#FACC15] px-1.5 py-0.5 border border-black dark:border-[#38425C] inline-block mb-1">
-                      [UNSUPPORTED CLAIM] - SPECULATIVE / UNCORROBORATED BY SIEM
+                      Unverified claim (no matching log evidence)
                     </span>
                     <div className="font-semibold">{cleanedChildren}</div>
                   </div>

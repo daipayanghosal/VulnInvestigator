@@ -178,7 +178,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     if (!query) {
       setStatusFeedback({
         type: 'error',
-        text: 'Please enter a CVE ID (e.g. CVE-2024-3400).',
+        text: 'Enter a CVE ID such as CVE-2024-3400',
       });
       return;
     }
@@ -197,10 +197,10 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
       ]);
       setCveInput('');
       const targetAid = explicitAssetId || existing.matched_asset_id;
-      const matchedHost = assets.find((a) => a.asset_id === targetAid)?.hostname || 'enterprise host';
+      const matchedHost = assets.find((a) => a.asset_id === targetAid)?.hostname || 'unmapped host';
       setStatusFeedback({
         type: 'success',
-        text: `Loaded ${existing.cve_id}. Correlated with target host ${matchedHost} (${targetAid}).`,
+        text: `Loaded ${existing.cve_id} matched to ${matchedHost} (${targetAid})`,
       });
       return;
     }
@@ -208,7 +208,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     setIsAnalyzing(true);
     setStatusFeedback({
       type: 'info',
-      text: `Querying NVD, CISA KEV, FIRST EPSS, MITRE CVE.org & OSV for ${formattedCve}...`,
+      text: `Looking up ${formattedCve} in NVD, CISA KEV, FIRST EPSS, CVE.org, and OSV...`,
     });
 
     try {
@@ -276,12 +276,12 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
       setCveInput('');
       setStatusFeedback({
         type: 'success',
-        text: `Ingested ${formattedCve} (${external.sources_used.join(', ')}) -> ${assignedAsset?.hostname || 'Unmapped'} (${customBreakdown.total_score.toFixed(3)}).`,
+        text: `Added ${formattedCve} (${external.sources_used.join(', ')}) on ${assignedAsset?.hostname || 'Unmapped'} (${customBreakdown.total_score.toFixed(3)})`,
       });
     } catch (err: any) {
       setStatusFeedback({
         type: 'error',
-        text: `External catalogue lookup failed for ${formattedCve}: ${err.message || 'Check connection'}`,
+        text: `Lookup failed for ${formattedCve}: ${err.message || 'Check network connection'}`,
       });
     } finally {
       setIsAnalyzing(false);
@@ -292,7 +292,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     return (
       <div className="p-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm flex items-center space-x-3 text-slate-600 dark:text-slate-400">
         <FiLoader className="w-5 h-5 animate-spin text-indigo-500" />
-        <span>Loading vulnerability corpus &amp; asset inventory...</span>
+        <span>Loading vulnerability and host records...</span>
       </div>
     );
   }
@@ -304,16 +304,16 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         <div>
           <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
             <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-              Threat Investigation
+              Investigation
             </span>
             <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Vulnerability &amp; Asset Deep Dive</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">Host and telemetry view</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            Investigate Vulnerability &amp; Target Host
+            Vulnerability investigation
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Inspect the affected infrastructure, verify correlated MITRE ATT&amp;CK techniques, examine real SIEM telemetry logs, and analyze the four-factor risk calculation.
+            Inspect the target host, matched MITRE ATT&amp;CK techniques, SIEM logs, and priority score weights.
           </p>
         </div>
 
@@ -323,47 +323,47 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
           icon={<RiTerminalBoxLine className="w-4 h-4" />}
           onClick={() => onRunAiInvestigation(activeVuln.cve_id)}
         >
-          Open AI Incident Report
+          Open AI report
         </Button>
       </div>
 
       {/* Non-Technical Guide */}
-      <ExecutiveGuide title="Quick Guide: How This Investigation Works">
+      <ExecutiveGuide title="How this view works">
         <div className="space-y-3">
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Standard vulnerability scanners only provide a static CVE severity score. VulnInvestigator synthesizes the <strong>complete threat picture</strong> across four operational dimensions:
+            Each view pairs CVE records with local infrastructure and log data across four panels:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                1. Flaw Profile
+                1. Flaw profile
               </span>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                NIST NVD specifications, CVSS vector string, and affected software packages.
+                NVD description, CVSS vector string, and affected packages.
               </p>
             </div>
             <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                2. Target Node
+                2. Target host
               </span>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Specific enterprise host, business tier, IP address, and perimeter exposure.
+                Hostname, criticality tier, IP address, and network exposure.
               </p>
             </div>
             <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                3. ATT&amp;CK Techniques
+                3. ATT&amp;CK patterns
               </span>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Adversary tactics and techniques documented for weaponizing this vulnerability.
+                Attack techniques matched against the flaw and host metadata.
               </p>
             </div>
             <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
               <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                4. SIEM Telemetry
+                4. Security logs
               </span>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Empirical server log events confirming active probes, exploit attempts, or noise.
+                Host SIEM events showing matched exploit alerts vs baseline traffic.
               </p>
             </div>
           </div>
@@ -372,8 +372,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
       {/* Target Command Center & Ingestion Toolbar */}
       <Panel
-        title="Select or Search a Vulnerability to Investigate"
-        subtitle="Search any CVE ID (e.g. CVE-2024-3400, CVE-2021-44228) or select a corpus benchmark below"
+        title="Select vulnerability"
+        subtitle="Enter a CVE ID to look up external feeds or pick one below"
         icon={<FiCrosshair className="w-4 h-4 text-indigo-500" />}
         accent="indigo"
       >
@@ -392,7 +392,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                 type="text"
                 value={cveInput}
                 onChange={(e) => setCveInput(e.target.value.toUpperCase())}
-                placeholder="Enter CVE ID (e.g. CVE-2024-3400, CVE-2023-3519, CVE-2021-44228)..."
+                placeholder="Enter CVE ID (for example, CVE-2024-3400)"
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 font-mono placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
               />
             </div>
@@ -406,14 +406,14 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                 isLoading={isAnalyzing}
                 icon={<FiSearch className="w-3.5 h-3.5" />}
               >
-                Analyze Bug
+                Look up CVE
               </Button>
 
               <button
                 type="button"
                 onClick={onOpenCustomCveModal}
                 className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-medium text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-                title="Open Full Custom CVE Ingestion Form"
+                title="Add custom CVE record"
               >
                 <FiPlus className="w-4 h-4" />
                 <span className="hidden sm:inline">Custom</span>
@@ -427,7 +427,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400'
                     : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/60'
                 }`}
-                title="Fine-Tune Context &amp; Simulation Parameters"
+                title="Adjust test scoring parameters"
               >
                 <FiSliders className="w-4 h-4" />
               </button>
@@ -502,8 +502,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                   }`}
                 >
                   {overrideInKev
-                    ? `Weaponized in Wild (+${((scoringConfig?.weights.kev ?? 0.3) * 1.0).toFixed(2)})`
-                    : 'No Exploit Recorded (0.0)'}
+                    ? `In CISA KEV (+${((scoringConfig?.weights.kev ?? 0.3668) * 1.0).toFixed(2)})`
+                    : 'Not in KEV (0.0)'}
                 </button>
               </div>
             </div>
@@ -512,7 +512,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
           {/* Quick Benchmark Presets Row */}
           <div className="pt-1 flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-[11px] font-medium text-slate-400 mr-1">
-              Top Targets:
+              Recent &amp; top:
             </span>
             {dynamicBenchmarks.map((preset) => {
               const isActive = activeVuln.cve_id === preset.cve_id;
@@ -631,8 +631,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Left Panel: Vulnerability Profile */}
         <Panel
-          title="Vulnerability Technical Profile"
-          subtitle="NIST NVD specifications &amp; CVSS vector breakdown"
+          title="Vulnerability details"
+          subtitle="NVD description, CVSS vector, and affected software"
           icon={<FiFileText className="w-4 h-4 text-slate-500" />}
           accent="slate"
         >
@@ -698,8 +698,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
         {/* Right Panel: Target Asset Coordinates */}
         <Panel
-          title="Target Enterprise Node Coordinates"
-          subtitle="Hardware inventory, business tier &amp; perimeter zoning"
+          title="Target host"
+          subtitle="Asset inventory record, criticality tier, and network zone"
           icon={<FiServer className="w-4 h-4 text-slate-500" />}
           accent="slate"
         >
@@ -765,8 +765,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
       {/* Correlated MITRE ATT&CK Techniques Panel */}
       <Panel
-        title="Correlated MITRE ATT&CK Techniques"
-        subtitle={`Known adversary tactics & techniques matched from ${techniques.length} Enterprise definitions`}
+        title="Matched ATT&CK techniques"
+        subtitle={`Related tactics and techniques from ${techniques.length} Enterprise ATT&CK entries`}
         icon={<FiCrosshair className="w-4 h-4 text-indigo-500" />}
         accent="indigo"
       >
@@ -808,8 +808,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
       {/* Correlated SIEM Security Telemetry Terminal */}
       <Panel
-        title="Correlated SIEM Security Logs"
-        subtitle={`${signalLogs.length} threat telemetry events &bull; ${noiseLogs.length} benign baseline probes`}
+        title="SIEM security logs"
+        subtitle={`${signalLogs.length} exploit alerts &bull; ${noiseLogs.length} baseline entries`}
         icon={<FiTerminal className="w-4 h-4 text-slate-500" />}
         accent="slate"
         noPadding
@@ -822,14 +822,14 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                 <th className="py-2.5 px-3.5">Timestamp</th>
                 <th className="py-2.5 px-3.5">Source IP</th>
                 <th className="py-2.5 px-3.5">Technique</th>
-                <th className="py-2.5 px-3.5">Log Telemetry</th>
+                <th className="py-2.5 px-3.5">Raw log</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-900/80">
               {signalLogs.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-6 px-4 text-center text-slate-500 text-xs font-sans">
-                    No correlated threat telemetry events recorded on {activeAsset.hostname} ({activeAsset.asset_id}) for {activeVuln.cve_id}.
+                    No security logs recorded on {activeAsset.hostname} ({activeAsset.asset_id}) for {activeVuln.cve_id}.
                   </td>
                 </tr>
               ) : (
@@ -866,11 +866,11 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
           <div className="flex items-center space-x-2">
             <RiTerminalBoxLine className="w-5 h-5 text-indigo-400" />
             <h3 className="font-semibold text-sm sm:text-base tracking-tight text-white">
-              AI Incident Report &amp; SIEM Hunting Queries
+              Generate incident report
             </h3>
           </div>
           <p className="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">
-            Generate an evidence-grounded incident report with verified log citations and copy-paste Splunk / Elasticsearch detection queries.
+            Create an AI summary with verified log citations and Splunk or Elasticsearch queries.
           </p>
         </div>
 
@@ -881,7 +881,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
           onClick={() => onRunAiInvestigation(activeVuln.cve_id)}
           className="whitespace-nowrap"
         >
-          Generate AI Report
+          Generate report
         </Button>
       </div>
     </div>

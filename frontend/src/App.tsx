@@ -281,11 +281,11 @@ export const App: React.FC = () => {
         {isLoading ? (
           <div className="p-10 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] font-mono text-sm neo-shadow flex items-center justify-center space-x-3">
             <FiLoader className="w-5 h-5 animate-spin text-black dark:text-[#FACC15]" />
-            <span>Initializing contextual risk engine &amp; telemetry catalogues...</span>
+            <span>Loading vulnerability and host records...</span>
           </div>
         ) : loadError ? (
           <div className="p-6 border-2 border-black dark:border-[#2D3448] bg-[#FF5376] text-white font-mono text-sm neo-shadow">
-            <strong>Dataset Initialization Error:</strong> {loadError}
+            <strong>Failed to load data:</strong> {loadError}
           </div>
         ) : (
           <>
@@ -310,7 +310,7 @@ export const App: React.FC = () => {
               fallback={
                 <div className="p-8 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] font-mono text-sm neo-shadow flex items-center space-x-3">
                   <FiLoader className="w-4 h-4 animate-spin text-black dark:text-[#FACC15]" />
-                  <span>Loading workbench module...</span>
+                  <span>Loading view...</span>
                 </div>
               }
             >
@@ -361,7 +361,7 @@ export const App: React.FC = () => {
           <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
             <span className="font-semibold text-slate-800 dark:text-slate-200">VulnInvestigator</span>
             <span>&bull;</span>
-            <span>Contextual Vulnerability Prioritization</span>
+            <span>Vulnerability Triage and Investigation</span>
           </div>
           <div className="flex items-center gap-3">
             <span>By <strong className="font-medium text-slate-700 dark:text-slate-300">Daipayan Ghosal</strong></span>
@@ -372,7 +372,7 @@ export const App: React.FC = () => {
               rel="noreferrer"
               className="text-indigo-600 dark:text-indigo-400 hover:underline"
             >
-              Live Demo
+              Hosted site
             </a>
           </div>
         </div>
