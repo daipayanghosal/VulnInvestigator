@@ -2,6 +2,8 @@
 
 **Evidence-Grounded Generative AI for Vulnerability-to-Threat Investigation and Risk Prioritization**
 
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/daipayanghosal/vulninvestigator?utm_source=readme&utm_medium=badge)
+
 [![Live Demo](https://img.shields.io/badge/Live%20Platform-GitHub%20Pages-0071E3?style=flat&logo=apple)](https://daipayanghosal.github.io/VulnInvestigator/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![React 19](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)](https://react.dev/)
