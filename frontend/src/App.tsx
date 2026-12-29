@@ -100,7 +100,7 @@ export const App: React.FC = () => {
         return saved as ThemeMode;
       }
     }
-    return 'system';
+    return 'dark';
   });
 
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => {
@@ -122,12 +122,17 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.theme = isDark ? 'dark' : 'light';
     if (isDark) {
       root.classList.add('dark');
       root.style.colorScheme = 'dark';
     } else {
       root.classList.remove('dark');
       root.style.colorScheme = 'light';
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#071B10' : '#F2F0E6');
     }
     localStorage.setItem('theme_mode', themeMode);
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
@@ -259,7 +264,7 @@ export const App: React.FC = () => {
       : undefined;
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] dark:bg-[#0B0E14] text-black dark:text-[#E2E8F0] font-sans antialiased transition-colors flex flex-col selection:bg-[#C4A1FF] selection:text-black">
+    <div className="min-h-screen bg-dpy-bg text-dpy-text font-sans antialiased flex flex-col">
       <Navbar
         activePage={activePage}
         onPageChange={(page) => {
@@ -277,14 +282,17 @@ export const App: React.FC = () => {
         kevCatalogVersion={kevCatalog?.catalogVersion}
       />
 
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {isLoading ? (
-          <div className="p-10 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] font-mono text-sm neo-shadow flex items-center justify-center space-x-3">
-            <FiLoader className="w-5 h-5 animate-spin text-black dark:text-[#FACC15]" />
+          <div className="p-10 rounded-[6px] border border-dpy-border bg-dpy-surface font-mono text-sm flex items-center justify-center gap-3 text-dpy-text">
+            <FiLoader className="w-5 h-5 animate-spin text-dpy-primary-text" />
             <span>Loading vulnerability and host records...</span>
           </div>
         ) : loadError ? (
-          <div className="p-6 border-2 border-black dark:border-[#2D3448] bg-[#FF5376] text-white font-mono text-sm neo-shadow">
+          <div
+            role="alert"
+            className="p-6 rounded-[6px] border border-dpy-oxide bg-dpy-danger-tint text-dpy-danger-text font-mono text-sm"
+          >
             <strong>Failed to load data:</strong> {loadError}
           </div>
         ) : (
@@ -308,8 +316,8 @@ export const App: React.FC = () => {
 
             <Suspense
               fallback={
-                <div className="p-8 border-2 border-black dark:border-[#2D3448] bg-white dark:bg-[#141824] font-mono text-sm neo-shadow flex items-center space-x-3">
-                  <FiLoader className="w-4 h-4 animate-spin text-black dark:text-[#FACC15]" />
+                <div className="p-8 rounded-[6px] border border-dpy-border bg-dpy-surface font-mono text-sm flex items-center gap-3 text-dpy-text">
+                  <FiLoader className="w-4 h-4 animate-spin text-dpy-primary-text" />
                   <span>Loading view...</span>
                 </div>
               }
@@ -356,21 +364,23 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      <footer className="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 px-4 sm:px-8 text-xs text-slate-500 dark:text-slate-400 transition-colors">
-        <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
-            <span className="font-semibold text-slate-800 dark:text-slate-200">VulnInvestigator</span>
-            <span>&bull;</span>
-            <span>Vulnerability Triage and Investigation</span>
+      <footer className="mt-auto border-t border-dpy-border bg-dpy-header py-5 px-4 sm:px-8 text-xs text-dpy-muted">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <div className="flex items-center gap-2.5 flex-wrap justify-center sm:justify-start">
+            <span className="font-display font-bold text-dpy-text tracking-tight">VulnInvestigator</span>
+            <span className="text-dpy-border" aria-hidden="true">/</span>
+            <span>Contextual vulnerability triage and evidence-grounded investigation</span>
           </div>
-          <div className="flex items-center gap-3">
-            <span>By <strong className="font-medium text-slate-700 dark:text-slate-300">Daipayan Ghosal</strong></span>
-            <span>&bull;</span>
+          <div className="flex items-center gap-2.5 flex-wrap justify-center sm:justify-end font-mono text-[11px]">
+            <span>Built by <strong className="font-medium text-dpy-text">Daipayan Ghosal</strong></span>
+            <span className="text-dpy-border" aria-hidden="true">&middot;</span>
+            <span>DAIPAYAN v1.0</span>
+            <span className="text-dpy-border" aria-hidden="true">&middot;</span>
             <a
               href="https://daipayanghosal.github.io/VulnInvestigator/"
               target="_blank"
               rel="noreferrer"
-              className="text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="text-dpy-primary-text underline underline-offset-2 hover:opacity-80 transition-opacity"
             >
               Hosted site
             </a>

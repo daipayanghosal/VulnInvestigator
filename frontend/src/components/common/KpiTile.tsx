@@ -12,7 +12,10 @@ export type KpiAccent =
   | 'amber'
   | 'emerald'
   | 'indigo'
-  | 'slate';
+  | 'slate'
+  | 'oxide'
+  | 'cobalt'
+  | 'signal';
 
 export interface KpiTileProps {
   label?: string;
@@ -30,12 +33,36 @@ export interface KpiTileProps {
   className?: string;
 }
 
+function getTopRuleClass(accent?: KpiAccent): string {
+  switch (accent) {
+    case 'pink':
+    case 'rose':
+    case 'oxide':
+    case 'orange':
+    case 'amber':
+      return 'border-t-2 border-t-dpy-oxide';
+    case 'cyan':
+    case 'indigo':
+    case 'purple':
+    case 'cobalt':
+      return 'border-t-2 border-t-dpy-cobalt';
+    case 'lime':
+    case 'emerald':
+    case 'signal':
+      return 'border-t-2 border-t-dpy-primary';
+    default:
+      return '';
+  }
+}
+
 export const KpiTile: React.FC<KpiTileProps> = ({
   label,
   title,
   value,
   sublabel,
   subtitle,
+  accent,
+  accentColor,
   icon,
   badge,
   delta,
@@ -45,43 +72,49 @@ export const KpiTile: React.FC<KpiTileProps> = ({
 }) => {
   const activeLabel = title || label || '';
   const activeSublabel = subtitle || sublabel;
+  const activeAccent = accent || accentColor;
 
   return (
     <div
       onClick={onClick}
-      className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs transition-colors ${
-        onClick ? 'cursor-pointer hover:border-slate-300 dark:hover:border-slate-700' : ''
+      className={`rounded-[6px] border border-dpy-border bg-dpy-surface p-4 sm:p-5 dpy-panel-shadow transition-colors ${getTopRuleClass(activeAccent)} ${
+        onClick ? 'cursor-pointer hover:bg-dpy-raised' : ''
       } ${className}`}
     >
-      {/* Top row: Label and optional Badge / Icon */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <span className="text-xs font-medium text-dpy-muted truncate">
           {activeLabel}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
-          {badge}
+          {badge &&
+            (typeof badge === 'string' ? (
+              <span className="px-1.5 py-0.5 rounded-[2px] border border-dpy-border bg-dpy-subtle font-mono text-[10px] font-medium text-dpy-muted leading-none">
+                {badge}
+              </span>
+            ) : (
+              badge
+            ))}
           {icon && (
-            <span className="text-slate-400 dark:text-slate-500 flex items-center">
+            <span className="text-dpy-muted flex items-center" aria-hidden="true">
               {icon}
             </span>
           )}
         </div>
       </div>
 
-      {/* Main value display */}
       <div className="flex items-baseline gap-2 my-1">
-        <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 tracking-tight">
+        <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-dpy-text tracking-tight leading-none">
           {value}
         </span>
 
         {delta && (
           <span
-            className={`font-mono text-xs font-medium px-1.5 py-0.5 rounded ${
+            className={`font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-[2px] border tabular-nums ${
               deltaType === 'positive'
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                ? 'bg-dpy-primary-tint text-dpy-primary-text border-dpy-primary/70'
                 : deltaType === 'negative'
-                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                ? 'bg-dpy-danger-tint text-dpy-danger-text border-dpy-oxide'
+                : 'bg-dpy-subtle text-dpy-muted border-dpy-border'
             }`}
           >
             {delta}
@@ -89,9 +122,8 @@ export const KpiTile: React.FC<KpiTileProps> = ({
         )}
       </div>
 
-      {/* Sublabel */}
       {activeSublabel && (
-        <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
+        <p className="text-xs text-dpy-muted mt-2 leading-snug">
           {activeSublabel}
         </p>
       )}

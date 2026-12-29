@@ -55,28 +55,85 @@ def execute_redirect(subpath: str = "") -> None:
         width=0,
     )
 
-    # 2. Sleek fallback Apple-styled card
+    # 2. Fallback card styled with DAIPAYAN v1.0 tokens
     st.markdown(
         f"""
         <style>
           #MainMenu, header, footer {{ visibility: hidden; }}
-          .block-container {{ padding-top: 2.5rem; }}
+          .block-container {{ padding-top: 3rem; }}
+          .dpy-redirect-card {{
+            font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            text-align: center;
+            padding: 40px 28px;
+            max-width: 520px;
+            margin: 0 auto;
+            background: #123522;
+            color: #F2F0E6;
+            border-radius: 10px;
+            border: 1px solid #355442;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+          }}
+          .dpy-redirect-card h2 {{
+            font-family: "Manrope", "IBM Plex Sans", sans-serif;
+            color: #F2F0E6;
+            font-weight: 700;
+            font-size: 22px;
+            margin: 0 0 10px 0;
+            letter-spacing: -0.025em;
+          }}
+          .dpy-redirect-card p {{
+            color: #B7C4B9;
+            font-size: 14px;
+            margin: 0 0 24px 0;
+            line-height: 1.55;
+          }}
+          .dpy-redirect-btn {{
+            display: inline-block;
+            background-color: #00A83B;
+            color: #04170B !important;
+            padding: 11px 26px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+          }}
+          .dpy-redirect-link {{
+            color: #75E69A !important;
+            text-decoration: underline;
+          }}
+          @media (prefers-color-scheme: light) {{
+            .dpy-redirect-card {{
+              background: #FFFFFF;
+              color: #17221A;
+              border-color: #C6D0C5;
+              box-shadow: 0 8px 24px rgba(23, 34, 26, 0.08);
+            }}
+            .dpy-redirect-card h2 {{ color: #17221A; }}
+            .dpy-redirect-card p {{ color: #536257; }}
+            .dpy-redirect-btn {{
+              background-color: #087C32;
+              color: #FFFFFF !important;
+            }}
+            .dpy-redirect-link {{ color: #075E29 !important; }}
+          }}
         </style>
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 44px 24px; max-width: 540px; margin: 0 auto; background: #ffffff; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.08);">
-          <div style="width: 60px; height: 60px; border-radius: 18px; background: linear-gradient(135deg, #0071E3, #0051A8); margin: 0 auto 20px auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 113, 227, 0.3);">
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <div class="dpy-redirect-card">
+          <div style="width: 52px; height: 52px; border-radius: 6px; background: #071B10; border: 1px solid #355442; margin: 0 auto 20px auto; display: flex; align-items: center; justify-content: center;">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <circle cx="16" cy="16" r="7.5" stroke="#00A83B" stroke-width="2"/>
+              <path d="M16 5V10.5M16 21.5V27M5 16H10.5M21.5 16H27" stroke="#00A83B" stroke-width="2" stroke-linecap="square"/>
+              <rect x="14.25" y="14.25" width="3.5" height="3.5" fill="#F2F0E6"/>
             </svg>
           </div>
-          <h2 style="color: #1d1d1f; font-weight: 600; font-size: 22px; margin: 0 0 10px 0; letter-spacing: -0.02em;">VulnInvestigator Has Upgraded</h2>
-          <p style="color: #6e6e73; font-size: 14.5px; margin: 0 0 24px 0; line-height: 1.55;">
-            VulnInvestigator has transitioned to a new platform on GitHub Pages featuring real-time client-side AI analysis and interactive risk simulations.
+          <h2>VulnInvestigator Has Moved</h2>
+          <p>
+            VulnInvestigator now runs as a static React application on GitHub Pages with interactive CRITIC scoring, attack-path mapping, and client-side Gemini investigation reports.
           </p>
-          <a href="{full_target}" target="_top" style="display: inline-block; background-color: #0071E3; color: white; padding: 12px 32px; border-radius: 980px; text-decoration: none; font-weight: 500; font-size: 15px; box-shadow: 0 4px 14px rgba(0, 113, 227, 0.35);">
-            Open New Platform &rarr;
+          <a href="{full_target}" target="_top" class="dpy-redirect-btn">
+            Open Application &rarr;
           </a>
-          <p style="color: #86868b; font-size: 12px; margin-top: 20px;">
-            Redirecting automatically to <a href="{full_target}" target="_top" style="color: #0071E3; text-decoration: underline;">daipayanghosal.github.io/VulnInvestigator</a>...
+          <p style="font-size: 12px; margin-top: 20px; margin-bottom: 0; font-family: 'IBM Plex Mono', monospace;">
+            Redirecting to <a href="{full_target}" target="_top" class="dpy-redirect-link">daipayanghosal.github.io/VulnInvestigator</a>
           </p>
         </div>
         """,

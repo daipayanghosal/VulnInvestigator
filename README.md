@@ -6,44 +6,66 @@
 
 [![Architecture diagram of daipayanghosal/vulninvestigator](https://gitdiagram.com/daipayanghosal/vulninvestigator/diagram.png)](https://gitdiagram.com/daipayanghosal/vulninvestigator?utm_source=readme&utm_medium=picture)
 
-[![Live Demo](https://img.shields.io/badge/Live%20Platform-GitHub%20Pages-0071E3?style=flat&logo=apple)](https://daipayanghosal.github.io/VulnInvestigator/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![React 19](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite)](https://vitejs.dev/)
+[![Live Demo](https://img.shields.io/badge/Live%20Platform-GitHub%20Pages-00A83B?style=flat&labelColor=071B10)](https://daipayanghosal.github.io/VulnInvestigator/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-3157D5?style=flat&labelColor=071B10)](LICENSE)
+[![React 19](https://img.shields.io/badge/React-19.3-00A83B?style=flat&labelColor=071B10)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3157D5?style=flat&labelColor=071B10)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.x-3157D5?style=flat&labelColor=071B10)](https://vitejs.dev/)
 
-VulnInvestigator is an enterprise cybersecurity intelligence platform that augments conventional CVSS-based vulnerability ranking with contextual asset criticality, CISA Known Exploited Vulnerabilities (KEV) data, and MITRE ATT&CK technique correlation. It uses Google Gemini Generative AI to formulate evidence-grounded threat investigation hypotheses with rigorous citation auditing.
+VulnInvestigator is a cybersecurity triage and investigation platform that augments static CVSS vulnerability ranking with contextual asset criticality, CISA Known Exploited Vulnerabilities (KEV) data, network exposure, and MITRE ATT&CK technique correlation. It integrates Google Gemini client-side to produce evidence-grounded threat investigation reports with automated citation verification.
 
 ---
 
 ## Live Application
 
 The production application is deployed on GitHub Pages:  
-👉 **[https://daipayanghosal.github.io/VulnInvestigator/](https://daipayanghosal.github.io/VulnInvestigator/)**
+**[https://daipayanghosal.github.io/VulnInvestigator/](https://daipayanghosal.github.io/VulnInvestigator/)**
 
-*(Legacy Streamlit visits to `vulninvestigator.streamlit.app` are automatically forwarded to this platform).*
+*(Legacy Streamlit visits to `vulninvestigator.streamlit.app` redirect automatically to this platform.)*
 
 ---
 
 ## Key Features
 
-1. **Apple Human Interface Guidelines (HIG) Design**:
-   - SF Pro typography hierarchy and frosted glass header blur (`backdrop-blur-xl`).
-   - macOS-style segmented pill navigation with light/dark appearance modes.
-   - 100% vector-rendered interface powered by **Lucide** icons.
+1. **DAIPAYAN v1.0 Design Language (`dark-editorial` + `technical-dense`)**:
+   - Defaults to **Night Forest** (`#071B10`) with Pine (`#123522`) surfaces, Graphite (`#202522`) code/SIEM consoles, Signal Green (`#00A83B`) primary signals, Oxide (`#D95736`) critical indicators, and Cobalt (`#3157D5`) baseline/informational accents.
+   - Tri-state theme switcher supporting **Dark (Night Forest)**, **Light (Field Paper `#F2F0E6`)**, and **System** preference with zero-flash initialization.
+   - Typography: **Manrope** (display headings), **IBM Plex Sans** (body and interface), and **IBM Plex Mono** (CVEs, scores, weights, timestamps, and logs with `tabular-nums`).
+   - Consistent vector icon set via Feather icons (`react-icons/fi`) paired with text labels and icons so severity is never conveyed by color alone.
 
-2. **Contextual Risk Prioritization**:
-   - Replaces static CVSS severity with a multi-factor risk model:
-     $$\text{Risk} = 0.35 \times \text{CVSS} + 0.30 \times \text{KEV} + 0.20 \times \text{Asset} + 0.15 \times \text{Exposure}$$
-   - Quantified by Kendall's $\tau = 0.5701$ and nDCG@10 $= 0.5765$, proving substantial and disciplined queue reshuffling.
+2. **CRITIC Multi-Factor Contextual Risk Prioritization**:
+   - Replaces isolated CVSS base severity with objective CRITIC-derived weights (`frontend/public/data/scoring_config.json`):
+     $$\text{Risk} = 0.2571 \times \text{CVSS}_{\text{norm}} + 0.3668 \times \text{KEV} + 0.1855 \times \text{Asset} + 0.1906 \times \text{Exposure}$$
+   - Evaluated across **8,328 CVEs** (**1,768** listed in CISA KEV; **6,762** with CVSS base scores) yielding **Kendall's $\tau = 0.623$**, **Spearman's $\rho = 0.8023$**, **nDCG@10 $= 0.6448$**, and **nDCG@20 $= 0.6418$**, with rank displacements spanning **−7,729** to **+6,132** (mean absolute displacement **1,037.1**).
 
-3. **Evidence-Grounded AI Threat Synthesis**:
-   - Powered by Google Gemini via direct client-side REST API integration.
-   - Built-in heuristic citation validator that cross-references AI claims against CVE identifiers, asset hostnames, MITRE ATT&CK techniques, and SIEM telemetry events.
-   - Includes offline precomputed dossiers for zero-key evaluation.
+3. **Evidence-Grounded Threat Synthesis**:
+   - Client-side Google Gemini integration using a user-supplied API key stored locally in `localStorage`.
+   - Heuristic citation validator cross-referencing generated CVE IDs, hostnames, MITRE ATT&CK technique IDs, IPs, and SIEM event IDs against the scoped evidence bundle.
+   - Includes precomputed offline briefs for zero-key inspection and flags `[UNSUPPORTED]` claims explicitly.
 
 4. **Interactive Validation Suite**:
-   - Real-time Kendall's $\tau$ correlation gauge, 40-bin rank displacement histogram, and automated stress tests.
+   - Kendall's $\tau$ concordance gauge, **12-bin** rank displacement histogram with keyboard-focus tooltips, and **5** automated edge-case failure-mode checks (**5/5 passed**).
+   - Verified grounding benchmark across **5 scenarios** (`frontend/public/data/evaluation.json`): **100%** evidence citation rate, **82.68%** claim support rate, **20.0%** unverified/hallucination rate, and **82.68%** mean confidence.
+
+---
+
+## Verified Benchmark Snapshot
+
+| Metric | Value | Source |
+|---|---|---|
+| Total CVEs evaluated | `8,328` | `evaluation.json` |
+| Listed in CISA KEV | `1,768` | `evaluation.json` |
+| CVEs with base CVSS score | `6,762` | `evaluation.json` |
+| CRITIC weights (CVSS / KEV / Asset / Exposure) | `0.2571 / 0.3668 / 0.1855 / 0.1906` | `scoring_config.json` |
+| Kendall's $\tau$ | `0.623` | `evaluation.json` |
+| Spearman's $\rho$ | `0.8023` | `evaluation.json` |
+| nDCG@10 / nDCG@20 | `0.6448 / 0.6418` | `evaluation.json` |
+| Displacement range (mean abs) | `-7,729` to `+6,132` (`1,037.1`) | `evaluation.json` |
+| Histogram resolution | `12` bins | `evaluation.json` |
+| Failure-mode edge-case checks | `5 / 5` passed | `evaluation.json` |
+| Evidence citation rate | `100.0%` | `evaluation.json` |
+| Claim support rate / mean confidence | `82.68%` | `evaluation.json` |
+| Unverified (hallucination) rate | `20.0%` (5 scenarios) | `evaluation.json` |
 
 ---
 
@@ -60,18 +82,18 @@ flowchart TD
     subgraph Core["Data & Scoring Engine (Python)"]
         DN["Data Normalizer"]
         DB[("SQLite Database")]
-        CRS["Contextual Risk Scorer"]
+        CRS["CRITIC Contextual Risk Scorer"]
         TC["Threat Correlator"]
         EV["Evaluation Runner"]
     end
 
     subgraph Frontend["Static Web Application (React 19 + TypeScript)"]
-        UI["Apple HIG Navigation Shell"]
+        UI["DAIPAYAN v1.0 Shell"]
         Overview["Overview Dashboard"]
         Rankings["Dual-Ranking Comparator"]
-        Investigation["Threat Dossier & SIEM Telemetry"]
+        Investigation["Investigation & Attack Map"]
         AIAssistant["Evidence AI Assistant (Gemini)"]
-        Evaluation["Quantitative Evaluation Benchmark"]
+        Evaluation["Quantitative Benchmarks"]
     end
 
     NVD --> DN
@@ -89,7 +111,7 @@ flowchart TD
 
 ### Static Frontend Development
 
-The frontend is built with React 19, TypeScript, and Tailwind CSS:
+The frontend is built with React 19, TypeScript, and Tailwind CSS v4:
 
 ```bash
 # Install dependencies
@@ -97,6 +119,9 @@ npm --prefix frontend install
 
 # Start local development server
 npm run dev
+
+# Lint
+npm --prefix frontend run lint
 
 # Build production bundle
 npm run build
@@ -107,8 +132,6 @@ npm run preview
 
 ### Deploying to GitHub Pages
 
-To compile the latest build and push directly to GitHub Pages:
-
 ```bash
 npm run deploy
 # or: python scripts/deploy_ghpages.py
@@ -117,8 +140,6 @@ npm run deploy
 ---
 
 ## Python Ingestion & Evaluation Pipeline
-
-The Python backend manages offline data ingestion, correlation, and quantitative academic benchmarks:
 
 ```bash
 # 1. Setup Python environment
@@ -131,6 +152,9 @@ python scripts/run_evaluation.py
 
 # 3. Export data artifacts to the frontend
 python scripts/export_frontend_data.py
+
+# 4. Run test suite
+python -m pytest tests/ -v
 ```
 
 ---
@@ -139,57 +163,32 @@ python scripts/export_frontend_data.py
 
 See [`CHANGELOG.md`](CHANGELOG.md) for full historical tracking.
 
+### Version 2.3.0
+- Adopted the **DAIPAYAN v1.0** design system (`Night Forest` dark default with `Field Paper` light mode, `Signal Green`, `Oxide`, `Cobalt`, `Manrope` / `IBM Plex Sans` / `IBM Plex Mono`, Feather icons, crosshair registration framing on the active target header and `960×360` SVG map).
+- Fixed plain-text fallback rendering in `MarkdownRenderer.tsx` when no Prism grammar matches, avoiding raw `dangerouslySetInnerHTML`.
+- Removed infinite pulsing/pinging animations, added `prefers-reduced-motion` support, keyboard focus handling on charts/modals/SVG nodes, and non-color severity indicators throughout.
+- Added `frontend/public/favicon.svg` and aligned `.streamlit/config.toml` and `src/dashboard/redirect.py` to DAIPAYAN tokens.
+
 ### Version 2.2.0 (November 2026)
-#### Feature Modifications & Architecture Upgrades
-- **Enterprise-Wide Inventory Distribution**: Re-engineered contextual asset resolution across all 8,328 cataloged CVEs. Rather than clustering on a single fallback gateway, vulnerabilities now intelligently distribute across all 12 distinct enterprise asset classes based on vendor, protocol, and component keywords:
-  - `SRV-VPN-001` (`vpn-gateway-01` • Critical / Internet Facing): 918 CVEs (Citrix ADC/Bleed, Palo Alto GlobalProtect, Fortinet FortiOS, OpenVPN, StrongSwan).
-  - `SRV-DB-001` (`db-primary-01` • Critical / Internal): 824 CVEs (PostgreSQL, MySQL, Oracle DB, SQL Server, Redis, MongoDB).
-  - `SRV-DC-001` (`dc-primary-01` • Critical / Internal): 486 CVEs (Active Directory, Kerberos, LDAP, Windows Server 2022, DNS).
-  - `WS-HR-001` (`hr-workstation-03` • High / Internal): 395 CVEs (Microsoft Office 365, Adobe Acrobat Reader, Google Chrome, Windows 11).
-  - `WS-FIN-001` (`finance-ws-001` • High / Restricted): 355 CVEs (SAP ERP GUI, financial accounting, core banking software).
-  - `WS-DEV-012` (`dev-laptop-012` • Medium / Internal): 309 CVEs (macOS, Python, Docker Desktop, VS Code, Git).
-  - `SRV-MAIL-001` (`mail-server-01` • High / Internet Facing): 196 CVEs (Postfix, Dovecot, Microsoft Exchange, SMTP/IMAP).
-  - `SRV-CLOUD-MGT-001` (`cloud-mgmt-console` • Critical / Restricted): 37 CVEs (Kubernetes, AWS CLI, Terraform, Helm).
-  - `SRV-ICS-001` (`ics-controller-01` • Critical / Air Gapped): 27 CVEs (Siemens SIMATIC WinCC, STEP 7, industrial SCADA/PLCs).
-  - `SRV-FILE-001` (`fileserver-01` • High / Internal): 23 CVEs (SMB / CIFS, Samba, departmental shared storage).
-  - `SRV-MON-001` (`monitoring-server-01` • Medium / Internal): 16 CVEs (Prometheus, Grafana, Alertmanager).
-  - `SRV-WEB-001` (`web-proxy-01` • Critical / Internet Facing): 4,742 CVEs (Apache HTTP Server, OpenSSL, mod_security, Tomcat, Nginx).
-- **Interactive Target Host Re-targeting**: Integrated an interactive host selection dropdown into both the Active Target Banner and the parameter fine-tuning drawer. Security analysts can seamlessly switch target hosts to observe how moving a vulnerability between perimeter DMZ, internal clusters, and air-gapped enclaves dynamically reshapes its multi-factor risk score in real time.
-- **Dynamic Threat Propagation & Attack Topology**: Re-architected the 2D SVG topology map into a contextual threat propagation engine. Vector paths, trajectory badges, and execution subshells dynamically adapt to the exact vulnerability mechanics:
-  - *Palo Alto Networks PAN-OS GlobalProtect (`CVE-2024-3400`)*: Displays `ROOT CMD INJECTION`, `Root Bash Subshell (PAN-OS Linux Kernel root)`, `INTERNAL ROUTE PIVOT`, and `SECURITY BYPASS T1562`.
-  - *Citrix Bleed & NetScaler RCE (`CVE-2023-4966` / `CVE-2023-3519`)*: Displays `SESSION TOKEN LEAK`, `Session Token Memory (Packet Engine Memory Leak)` on port 443, `VPN TUNNEL PIVOT`, and `MFA BYPASS ACCESS`.
-  - *Apache Tomcat Ghostcat (`CVE-2020-1938`)*: Displays `INBOUND AJP:8009`, `FILE READ / INCLUDE`, `Tomcat AJP Worker`, and `SOURCE CODE EXFIL`.
-  - *Fortinet FortiOS SSL-VPN (`CVE-2024-21762`)*: Displays `INBOUND T1190:8443`, `OUT-OF-BOUNDS RCE`, `SSL-VPN Worker Subshell`, and `CREDENTIAL EXFIL`.
-  - *Dynamic Fallback Engine*: Heuristically extracts software libraries from CPE strings and classifies CWE flaw mechanics across all other cataloged vulnerabilities.
-- **Dynamic Telemetry Correlation**: Wired live SIEM telemetry log source IPs and event streams directly into SVG topology coordinates and global geoplot origins.
-- **Streamlined AI Assistant Focus**: Replaced legacy static target dropdown in AI Assistant with a unified Active Target status indicator, surfacing real-time contextual risk scores, CVSS base ratings, and CISA KEV exploitation flags synchronized with the active investigation.
-- **Tri-State Theme Switcher (Light / Dark / System)**: Replaced binary toggling with an Apple HIG 3-segment switcher in the navigation bar. Analysts can explicitly force **Light Mode** (Sun), **Dark Mode** (Moon), or **System Preference** (Monitor) with persistent localStorage synchronization, dynamic OS appearance event listening, and zero-flicker initialization.
+- Distributed asset resolution across 12 enterprise asset classes over all 8,328 cataloged CVEs (`SRV-VPN-001`, `SRV-DB-001`, `SRV-DC-001`, `WS-HR-001`, `WS-FIN-001`, `WS-DEV-012`, `SRV-MAIL-001`, `SRV-CLOUD-MGT-001`, `SRV-ICS-001`, `SRV-FILE-001`, `SRV-MON-001`, `SRV-WEB-001`).
+- Added interactive target host override dropdown and dynamic vulnerability propagation profiles tied to telemetry source IPs.
+- Introduced tri-state Light / Dark / System theme switching.
 
 ### Version 2.1.0 (November 2026)
-#### Feature Modifications & UI Upgrades
-- **On-Demand Custom CVE Ingestion Bar**: Replaced static selection menus with an Apple-style ingestion command bar. Analysts can input any arbitrary CVE ID (or pick from pre-tuned benchmark pills) to fetch real-time NIST NVD v2 data, calculate multi-factor risk, and plot attack topology on the fly.
-- **macOS Terminal Code Highlighting Engine**: Integrated `react-markdown` and `prismjs` syntax highlighting into AI threat investigation dossiers. Defensive SIEM queries (Splunk SPL and Elasticsearch DSL) render within styled Apple Terminal window frames complete with macOS traffic light controls, language badges, and one-click clipboard copying.
-- **Dual-Audience Forensic Briefings**: Added synchronized Executive and Technical forensic tabs providing business blast radius impact, regulatory violation analysis, root cause mechanics, and engineering containment playbooks.
-- **Fine-Tuning Parameter Drawer**: Built collapsible contextual tuning controls allowing analysts to simulate variations in CVSS base scores, target asset mappings, and CISA KEV exploitation flags.
+- Added on-demand custom CVE lookup across NVD, CISA KEV, FIRST EPSS, CVE.org, OSV, and GitHub Advisories.
+- Integrated `react-markdown` and `prismjs` syntax highlighting for SPL and Elasticsearch DSL hunting queries.
+- Added dual-audience executive and technical notes and parameter tuning controls.
 
 ### Version 2.0.0 (November 2026)
-#### Platform Evolution & Design Overhaul
-- **Migration to React 19 + TypeScript**: Transitioned deployment from legacy Streamlit runtime to a high-speed, zero-dependency static Single Page Application (SPA) compiled with Vite.
-- **Apple Human Interface Guidelines (HIG)**: Re-designed the entire visual language with SF Pro typography hierarchies, frosted glass headers (`backdrop-blur-xl`), smooth micro-interactions, and 100% vector-based Lucide icons (eliminating all emoji glyphs).
-- **Dual Light / Dark Appearance Modes**: Integrated native dark mode support with automatic system theme synchronization and persistent user preferences.
-- **Automated GitHub Pages Static CI/CD**: Created zero-credential direct deployment automation publishing production bundles to GitHub Pages.
-- **Standalone Brand Identity**: Formalized VulnInvestigator as an independent enterprise cybersecurity intelligence product.
+- Migrated from Streamlit runtime to a static React 19 + TypeScript SPA built with Vite.
 
 ### Version 1.0.0 (November 2026)
-#### Initial Capabilities
-- **Multi-Factor Contextual Risk Engine**: Designed contextual scoring model combining CVSS v3.1 base metrics, CISA KEV active exploitation, asset operational criticality, and perimeter network exposure.
-- **Quantitative Evaluation Framework**: Implemented validation benchmarking measuring Kendall's $\tau$ correlation, Spearman's $\rho$, and nDCG rankings against empirical queues.
-- **Evidence-Grounded AI Synthesis**: Developed prompt engineering pipeline integrating Google Gemini to generate citation-grounded threat investigation dossiers with hallucination detection.
+- Initial multi-factor contextual scoring engine, quantitative ranking evaluation framework, and citation-verified Gemini investigation pipeline.
 
 ---
 
 ## Author
 
-Developed by **Daipayan Ghosal**  
+Developed by **Daipayan Ghosal** &middot; Visual identity: **DAIPAYAN v1.0**  
 GitHub: [@daipayanghosal](https://github.com/daipayanghosal)  
 Repository: [https://github.com/daipayanghosal/VulnInvestigator](https://github.com/daipayanghosal/VulnInvestigator)

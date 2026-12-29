@@ -1,40 +1,48 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFE600' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/></svg>" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="VulnInvestigator ranks software vulnerabilities by CISA KEV exploit activity, asset importance, and network exposure." />
+    <meta name="theme-color" content="#071B10" />
     <title>VulnInvestigator | Vulnerability Triage</title>
-    
-    <!-- Typography: Inter (Interface) & JetBrains Mono (Figures, IDs, Code) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Typography: Manrope (Display), IBM Plex Sans (UI/Body), IBM Plex Mono (Technical Metadata) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
 
     <script>
-      (function() {
+      (function () {
         try {
           var mode = localStorage.getItem('theme_mode') || localStorage.getItem('theme');
-          var isDark = false;
-          if (mode === 'dark') {
-            isDark = true;
-          } else if (mode === 'light') {
+          var isDark = true;
+          if (mode === 'light') {
             isDark = false;
-          } else {
+          } else if (mode === 'dark') {
+            isDark = true;
+          } else if (mode === 'system') {
             isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           }
+          var root = document.documentElement;
+          root.dataset.theme = isDark ? 'dark' : 'light';
+          root.style.colorScheme = isDark ? 'dark' : 'light';
           if (isDark) {
-            document.documentElement.classList.add('dark');
-            document.documentElement.style.colorScheme = 'dark';
+            root.classList.add('dark');
           } else {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.style.colorScheme = 'light';
+            root.classList.remove('dark');
           }
-        } catch (e) {}
+        } catch (e) {
+          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.classList.add('dark');
+        }
       })();
     </script>
   </head>

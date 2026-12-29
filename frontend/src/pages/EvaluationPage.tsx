@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiLoader, FiPlay } from 'react-icons/fi';
+import { FiAlertTriangle, FiCheck, FiLoader, FiPlay } from 'react-icons/fi';
 import { DisplacementHistogram, KendallTauGauge } from '../components/Charts';
 import { Badge, Button, KpiTile, Panel } from '../components/common';
 import { ExecutiveGuide } from '../components/ExecutiveGuide';
@@ -64,9 +64,9 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
 
   if (!data) {
     return (
-      <div className="p-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm flex items-center space-x-3 text-slate-600 dark:text-slate-400">
-        <FiLoader className="w-5 h-5 animate-spin text-indigo-500" />
-        <span>Loading evaluation telemetry &amp; ranking benchmarks...</span>
+      <div className="p-8 rounded-[6px] border border-dpy-border bg-dpy-surface text-sm font-mono flex items-center gap-3 text-dpy-muted">
+        <FiLoader className="w-5 h-5 animate-spin text-dpy-primary-text" />
+        <span>Loading evaluation telemetry and ranking benchmarks...</span>
       </div>
     );
   }
@@ -81,24 +81,24 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
   const passedTests = data.failure_modes.filter((fm) => fm.status.toLowerCase() === 'passed').length;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-150">
+    <div className="space-y-6">
       {/* Header Banner */}
-      <div className="pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
-            <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-              Benchmarks
+      <div className="pb-5 border-b border-dpy-border flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="dpy-meta-eyebrow text-dpy-primary-text">
+              Benchmarks / Validation
             </span>
-            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-            <Badge color="indigo" size="xs">
+            <span className="hidden sm:inline text-dpy-border" aria-hidden="true">/</span>
+            <Badge color="cobalt" size="xs">
               {data.summary.total_cves.toLocaleString()} CVEs
             </Badge>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-dpy-text">
             Ranking and citation benchmarks
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Measures ranking shifts against CVSS, top-k queue accuracy, citation match rates, and edge-case tests.
+          <p className="text-sm text-dpy-muted max-w-3xl leading-relaxed">
+            Quantifies rank reordering against CVSS, top-k queue alignment, evidence citation rates, and automated edge-case handling.
           </p>
         </div>
 
@@ -121,74 +121,37 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
 
       {/* Progress Bar when running */}
       {isRunning && (
-        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-800 dark:text-slate-200">
+        <div className="p-4 rounded-[6px] border border-dpy-border bg-dpy-surface space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium text-dpy-text">
             <span>
-              Computing ranking metrics across{' '}
-              {data.summary.total_cves.toLocaleString()} CVEs...
+              Computing ranking metrics across {data.summary.total_cves.toLocaleString()} CVEs...
             </span>
-            <span className="font-mono text-indigo-600 dark:text-indigo-400">{progress}%</span>
+            <span className="font-mono text-dpy-primary-text tabular-nums">{progress}%</span>
           </div>
-          <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+          <div
+            role="progressbar"
+            aria-label="Benchmark recomputation progress"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="w-full h-2 rounded-[2px] bg-dpy-bg border border-dpy-border-subtle overflow-hidden"
+          >
             <div
-              className="h-full bg-indigo-600 rounded-full transition-all duration-300"
+              className="h-full bg-dpy-primary transition-[width] duration-200"
               style={{ width: `${progress}%` }}
             />
           </div>
         </div>
       )}
 
-      {/* Non-Technical Guide */}
-      <ExecutiveGuide title="How to read these metrics">
-        <div className="space-y-3">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            These metrics compare priority rankings against raw CVSS and measure citation verification checks:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs pt-1">
-            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                Rank correlation (&tau; = {data.ranking_metrics.kendall_tau.toFixed(4)})
-              </span>
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                At {data.ranking_metrics.kendall_tau.toFixed(4)}, roughly {discordantPct}% of CVE pairs change order based on KEV and host data.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                Top-10 accuracy (nDCG@10 = {data.ranking_metrics.ndcg_at_10.toFixed(4)})
-              </span>
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Measures how closely CVSS base order matches top-10 priority threats (~{cvssGapPct}% gap).
-              </p>
-            </div>
-            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                {citationPct.toFixed(0)}% citation rate
-              </span>
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Share of benchmark reports quoting entity identifiers found in source CVE and log data.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                {passedTests}/{totalTests} stress tests
-              </span>
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Checks missing CVSS values, unmapped hosts, and contradictory logs without crashes.
-              </p>
-            </div>
-          </div>
-        </div>
-      </ExecutiveGuide>
-
-      {/* 4 Ranking Quality Metrics */}
+      {/* 4 Ranking Metrics */}
       <div>
-        <div className="flex items-center space-x-2 mb-3">
-          <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="dpy-meta-eyebrow text-dpy-muted">
             Ranking metrics
           </span>
-          <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+          <span className="text-dpy-border" aria-hidden="true">/</span>
+          <span className="text-xs text-dpy-muted font-mono tabular-nums">
             {data.summary.total_cves.toLocaleString()} CVEs evaluated
           </span>
         </div>
@@ -197,41 +160,41 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
           <KpiTile
             title="Kendall's Tau (τ)"
             value={data.ranking_metrics.kendall_tau.toFixed(4)}
-            badge={`Reordered: ${discordantPct}%`}
-            accentColor="cyan"
+            badge={`Reordered ${discordantPct}%`}
+            accentColor="cobalt"
             subtitle="Pairwise rank concordance vs CVSS"
           />
           <KpiTile
             title="Spearman's Rho (ρ)"
             value={data.ranking_metrics.spearman_rho.toFixed(4)}
             badge="Rank trend"
-            accentColor="yellow"
+            accentColor="cobalt"
             subtitle="Overall severity trend correlation"
           />
           <KpiTile
             title="nDCG@10"
             value={data.ranking_metrics.ndcg_at_10.toFixed(4)}
-            badge={`Gap: ${cvssGapPct}%`}
-            accentColor="pink"
+            badge={`Gap ${cvssGapPct}%`}
+            accentColor="oxide"
             subtitle="Top-10 ranking alignment"
           />
           <KpiTile
             title="nDCG@20"
             value={data.ranking_metrics.ndcg_at_20.toFixed(4)}
             badge="Top 20"
-            accentColor="purple"
+            accentColor="signal"
             subtitle="Top-20 queue alignment"
           />
         </div>
       </div>
 
-      {/* Dual Charts: Kendall Tau Gauge + Displacement Histogram */}
+      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4">
           <Panel
-            title="Rank concordance (Kendall's Tau)"
+            title="Rank concordance"
             subtitle={`Reordered pairs: ~${discordantPct}%`}
-            accent="slate"
+            className="h-full"
           >
             <KendallTauGauge value={data.ranking_metrics.kendall_tau} />
           </Panel>
@@ -240,124 +203,137 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
         <div className="lg:col-span-8">
           <Panel
             title="Rank displacement distribution"
-            subtitle="Histogram of rank changes from CVSS to priority order"
-            accent="indigo"
+            subtitle="Histogram of rank changes from CVSS to CRITIC priority order"
+            className="h-full"
           >
             <DisplacementHistogram bins={data.histogram_bins} totalCves={data.summary.total_cves} />
           </Panel>
         </div>
       </div>
 
-      {/* AI Evidence Grounding Benchmark Grid */}
+      {/* Grounding Metrics */}
       <Panel
         title="AI citation and support telemetry"
         subtitle="Automated checks matching cited tokens against loaded evidence bundles"
-        accent="slate"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
-          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-4 rounded-[4px] border border-dpy-border border-t-2 border-t-dpy-primary bg-dpy-subtle">
+            <span className="font-mono text-[11px] text-dpy-muted block mb-1">
               Evidence citation rate
             </span>
-            <div className="text-2xl sm:text-3xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-dpy-primary-text">
               {citationPct.toFixed(1)}%
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-[11px] text-dpy-muted mt-1 block">
               Entities matched to input data
             </span>
           </div>
 
-          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+          <div className="p-4 rounded-[4px] border border-dpy-border border-t-2 border-t-dpy-cobalt bg-dpy-subtle">
+            <span className="font-mono text-[11px] text-dpy-muted block mb-1">
               Claim support rate
             </span>
-            <div className="text-2xl sm:text-3xl font-bold font-mono text-indigo-600 dark:text-indigo-400">
-              {supportPct.toFixed(1)}%
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-dpy-text">
+              {supportPct.toFixed(2)}%
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-[11px] text-dpy-muted mt-1 block">
               Claims backed by records
             </span>
           </div>
 
-          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+          <div className="p-4 rounded-[4px] border border-dpy-border border-t-2 border-t-dpy-oxide bg-dpy-subtle">
+            <span className="font-mono text-[11px] text-dpy-muted block mb-1">
               Unverified claim rate
             </span>
-            <div className="text-2xl sm:text-3xl font-bold font-mono text-amber-600 dark:text-amber-400">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-dpy-danger-text">
               {hallucinationPct.toFixed(1)}%
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-[11px] text-dpy-muted mt-1 block">
               {data.grounding_metrics.benchmark_scenarios_tested} scenarios evaluated
             </span>
           </div>
 
-          <div className="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block mb-1">
+          <div className="p-4 rounded-[4px] border border-dpy-border bg-dpy-subtle">
+            <span className="font-mono text-[11px] text-dpy-muted block mb-1">
               Mean confidence
             </span>
-            <div className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-slate-100">
-              {confidencePct.toFixed(1)}%
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-dpy-text">
+              {confidencePct.toFixed(2)}%
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-[11px] text-dpy-muted mt-1 block">
               Average across scenarios
             </span>
           </div>
         </div>
       </Panel>
 
-      {/* Failure-Mode Stress Testing Matrix */}
+      {/* Edge-Case Stress Tests */}
       <Panel
         title="Edge-case input tests"
         subtitle="Tests missing CVSS values, unmapped hosts, and contradictory log feeds"
-        accent="slate"
         actions={
-          <Badge color={passedTests === totalTests ? 'emerald' : 'amber'} size="sm">
+          <Badge
+            color={passedTests === totalTests ? 'signal' : 'oxide'}
+            size="sm"
+            icon={
+              passedTests === totalTests ? (
+                <FiCheck className="w-3 h-3" />
+              ) : (
+                <FiAlertTriangle className="w-3 h-3" />
+              )
+            }
+          >
             {passedTests} / {totalTests} Passed ({totalTests ? Math.round((passedTests / totalTests) * 100) : 0}%)
           </Badge>
         }
         noPadding
       >
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-[11px] font-semibold uppercase tracking-wider">
-                <th className="py-2.5 px-3.5">Scenario</th>
-                <th className="py-2.5 px-3.5">Condition</th>
-                <th className="py-2.5 px-3.5">Expected Behavior</th>
-                <th className="py-2.5 px-3.5">Actual Result</th>
-                <th className="py-2.5 px-3.5 text-right">Status</th>
+              <tr className="border-b border-dpy-border bg-dpy-subtle text-dpy-muted text-[11px] font-mono">
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Scenario</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Condition</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Expected behavior</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Actual result</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+            <tbody className="divide-y divide-dpy-border-subtle">
               {data.failure_modes.map((fm, i) => {
                 const passed = fm.status.toLowerCase() === 'passed';
                 return (
-                  <tr
-                    key={i}
-                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <td className="py-3 px-3.5 font-medium text-slate-900 dark:text-slate-100">
+                  <tr key={i} className="hover:bg-dpy-raised transition-colors">
+                    <td className="py-3 px-3.5 font-medium text-dpy-text whitespace-nowrap">
                       {fm.mode}
                     </td>
-                    <td className="py-3 px-3.5 text-slate-600 dark:text-slate-300">
-                      <span className="px-1.5 py-0.5 rounded font-mono text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                    <td className="py-3 px-3.5 text-dpy-text">
+                      <span className="px-1.5 py-0.5 rounded-[2px] font-mono text-[11px] bg-dpy-bg text-dpy-text border border-dpy-border">
                         {fm.test_input}
                       </span>
                     </td>
-                    <td className="py-3 px-3.5 text-slate-500 dark:text-slate-400">
+                    <td className="py-3 px-3.5 text-dpy-muted">
                       {fm.expected}
                     </td>
                     <td
-                      className={`py-3 px-3.5 font-mono font-medium ${
-                        passed
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-rose-600 dark:text-rose-400'
+                      className={`py-3 px-3.5 font-mono text-[11px] ${
+                        passed ? 'text-dpy-primary-text' : 'text-dpy-danger-text'
                       }`}
                     >
                       {fm.actual}
                     </td>
                     <td className="py-3 px-3.5 text-right">
-                      <Badge color={passed ? 'emerald' : 'rose'} size="xs">
+                      <Badge
+                        color={passed ? 'signal' : 'oxide'}
+                        size="xs"
+                        icon={
+                          passed ? (
+                            <FiCheck className="w-2.5 h-2.5" />
+                          ) : (
+                            <FiAlertTriangle className="w-2.5 h-2.5" />
+                          )
+                        }
+                      >
                         {fm.status}
                       </Badge>
                     </td>
@@ -368,6 +344,48 @@ export const EvaluationPage: React.FC<EvaluationPageProps> = ({
           </table>
         </div>
       </Panel>
+
+      <ExecutiveGuide title="How to read these metrics">
+        <div className="space-y-3">
+          <p className="text-xs sm:text-sm text-dpy-muted leading-relaxed">
+            These metrics compare CRITIC priority rankings against raw CVSS and summarize citation verification checks:
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1 tabular-nums">
+                Rank correlation (&tau; = {data.ranking_metrics.kendall_tau.toFixed(3)})
+              </span>
+              <p className="text-[11px] leading-relaxed text-dpy-muted">
+                Roughly {discordantPct}% of CVE pairs change order based on KEV and host data.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1 tabular-nums">
+                Top-10 accuracy (nDCG@10 = {data.ranking_metrics.ndcg_at_10.toFixed(4)})
+              </span>
+              <p className="text-[11px] leading-relaxed text-dpy-muted">
+                Measures how closely CVSS base order matches top-10 priority threats (~{cvssGapPct}% gap).
+              </p>
+            </div>
+            <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1 tabular-nums">
+                {citationPct.toFixed(0)}% citation rate
+              </span>
+              <p className="text-[11px] leading-relaxed text-dpy-muted">
+                Share of benchmark reports quoting entity identifiers found in source CVE and log data.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1 tabular-nums">
+                {passedTests}/{totalTests} stress tests
+              </span>
+              <p className="text-[11px] leading-relaxed text-dpy-muted">
+                Checks missing CVSS values, unmapped hosts, and contradictory logs without exceptions.
+              </p>
+            </div>
+          </div>
+        </div>
+      </ExecutiveGuide>
     </div>
   );
 };

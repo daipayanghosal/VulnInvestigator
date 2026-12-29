@@ -34,32 +34,32 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-colors select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] cursor-pointer';
+    'inline-flex items-center justify-center font-sans font-medium rounded-[6px] transition-colors duration-150 select-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
 
   const sizeClasses: Record<ButtonSize, string> = {
-    xs: 'h-7 px-2 text-[11px] gap-1',
+    xs: 'h-7 px-2.5 text-[11px] gap-1.5',
     sm: 'h-8 px-3 text-xs gap-1.5',
     md: 'h-9 px-3.5 text-xs sm:text-sm gap-2',
-    lg: 'h-10 px-4 text-sm gap-2.5',
+    lg: 'h-10 px-4 text-sm gap-2',
   };
 
   const variantClasses: Record<ButtonVariant, string> = {
     primary:
-      'bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs border border-indigo-700 dark:border-indigo-500/30',
+      'bg-dpy-primary hover:bg-dpy-primary-hover text-dpy-primary-ink border border-dpy-primary font-semibold',
     secondary:
-      'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-xs',
+      'bg-dpy-surface hover:bg-dpy-raised text-dpy-text border border-dpy-border',
     accent:
-      'bg-sky-600 hover:bg-sky-500 text-white shadow-xs border border-sky-700 dark:border-sky-500/30',
+      'bg-dpy-cobalt hover:opacity-90 text-dpy-info-ink border border-dpy-cobalt font-semibold',
     danger:
-      'bg-rose-600 hover:bg-rose-500 text-white shadow-xs border border-rose-700 dark:border-rose-500/30',
+      'bg-dpy-danger-fill hover:bg-dpy-danger-fill-hover text-dpy-danger-ink border border-dpy-danger-fill font-semibold',
     success:
-      'bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs border border-emerald-700 dark:border-emerald-500/30',
+      'bg-dpy-primary hover:bg-dpy-primary-hover text-dpy-primary-ink border border-dpy-primary font-semibold',
     purple:
-      'bg-violet-600 hover:bg-violet-500 text-white shadow-xs border border-violet-700 dark:border-violet-500/30',
+      'bg-dpy-cobalt hover:opacity-90 text-dpy-info-ink border border-dpy-cobalt font-semibold',
     dark:
-      'bg-slate-900 dark:bg-slate-700 text-white hover:bg-slate-800 dark:hover:bg-slate-600 border border-slate-950 dark:border-slate-600 shadow-xs',
+      'bg-dpy-graphite hover:opacity-90 text-dpy-paper border border-dpy-console-border font-semibold',
     ghost:
-      'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300',
+      'bg-transparent hover:bg-dpy-raised text-dpy-muted hover:text-dpy-text border border-transparent',
   };
 
   const widthClass = fullWidth ? 'w-full' : '';
@@ -71,12 +71,17 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {isLoading ? (
-        <span className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0" />
+        <span
+          aria-hidden="true"
+          className="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0"
+        />
       ) : (
-        icon && <span className="inline-flex shrink-0 text-current">{icon}</span>
+        icon && <span className="inline-flex shrink-0 text-current" aria-hidden="true">{icon}</span>
       )}
       {children && <span>{children}</span>}
-      {!isLoading && iconRight && <span className="inline-flex shrink-0 text-current">{iconRight}</span>}
+      {!isLoading && iconRight && (
+        <span className="inline-flex shrink-0 text-current" aria-hidden="true">{iconRight}</span>
+      )}
     </button>
   );
 };

@@ -13,7 +13,10 @@ export type BadgeColor =
   | 'amber'
   | 'emerald'
   | 'indigo'
-  | 'slate';
+  | 'slate'
+  | 'oxide'
+  | 'cobalt'
+  | 'signal';
 
 export interface BadgeProps {
   children: React.ReactNode;
@@ -21,9 +24,47 @@ export interface BadgeProps {
   variant?: BadgeColor;
   size?: 'xs' | 'sm' | 'md';
   dot?: boolean;
+  icon?: React.ReactNode;
   className?: string;
   onClick?: () => void;
 }
+
+type SemanticTone = 'critical' | 'high' | 'info' | 'verified' | 'neutral';
+
+const TONE_MAP: Record<BadgeColor, SemanticTone> = {
+  oxide: 'critical',
+  pink: 'critical',
+  rose: 'critical',
+  orange: 'high',
+  amber: 'high',
+  yellow: 'high',
+  cobalt: 'info',
+  cyan: 'info',
+  indigo: 'info',
+  purple: 'info',
+  signal: 'verified',
+  lime: 'verified',
+  emerald: 'verified',
+  zinc: 'neutral',
+  slate: 'neutral',
+  white: 'neutral',
+};
+
+const TONE_CLASSES: Record<SemanticTone, string> = {
+  critical: 'bg-dpy-danger-tint text-dpy-danger-text border-dpy-oxide',
+  high: 'bg-dpy-surface-raised text-dpy-text border-dpy-oxide/75',
+  info: 'bg-dpy-info-tint text-dpy-info-text border-dpy-cobalt',
+  verified: 'bg-dpy-primary-tint text-dpy-primary-text border-dpy-primary/70',
+  neutral: 'bg-dpy-subtle text-dpy-muted border-dpy-border',
+};
+
+const DOT_CLASSES: Record<SemanticTone, string> = {
+  critical: 'bg-dpy-oxide',
+  high: 'bg-dpy-oxide',
+  info: 'bg-dpy-cobalt',
+  verified: 'bg-dpy-primary',
+  neutral: 'bg-dpy-muted',
+};
 
 export const Badge: React.FC<BadgeProps> = ({
   children,
@@ -31,71 +72,37 @@ export const Badge: React.FC<BadgeProps> = ({
   variant,
   size = 'sm',
   dot = false,
+  icon,
   className = '',
   onClick,
 }) => {
-  const activeColor: BadgeColor = variant || color || 'zinc';
+  const activeColor: BadgeColor = variant || color || 'neutral' as BadgeColor;
+  const tone: SemanticTone = TONE_MAP[activeColor] || 'neutral';
 
   const sizeClasses = {
-    xs: 'px-1.5 py-0.5 text-[10px] gap-1 rounded',
-    sm: 'px-2 py-0.5 text-[11px] gap-1.5 rounded-md',
-    md: 'px-2.5 py-1 text-xs gap-1.5 rounded-md',
-  };
-
-  const colorClasses: Record<BadgeColor, string> = {
-    // Critical / Danger
-    pink: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-    rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-    // Warning / High
-    orange: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-    amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-    // Attention / Medium
-    yellow: 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20',
-    // Good / Low / Verified
-    lime: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-    emerald: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-    // Info / Data
-    cyan: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
-    // Accent / Highlight
-    purple: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-    indigo: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-    // Neutral / Meta
-    zinc: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
-    slate: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
-    white: 'bg-white/80 dark:bg-slate-800 text-slate-900 dark:text-slate-200 border-slate-200 dark:border-slate-700',
-  };
-
-  const dotColorClasses: Record<BadgeColor, string> = {
-    pink: 'bg-rose-500',
-    rose: 'bg-rose-500',
-    orange: 'bg-amber-500',
-    amber: 'bg-amber-500',
-    yellow: 'bg-yellow-500',
-    lime: 'bg-emerald-500',
-    emerald: 'bg-emerald-500',
-    cyan: 'bg-sky-500',
-    purple: 'bg-indigo-500',
-    indigo: 'bg-indigo-500',
-    zinc: 'bg-slate-400 dark:bg-slate-500',
-    slate: 'bg-slate-400 dark:bg-slate-500',
-    white: 'bg-slate-900 dark:bg-white',
+    xs: 'px-1.5 py-0.5 text-[11px] gap-1 rounded-[2px]',
+    sm: 'px-2 py-0.5 text-[11px] gap-1.5 rounded-[2px]',
+    md: 'px-2.5 py-1 text-xs gap-1.5 rounded-[2px]',
   };
 
   const Component = onClick ? 'button' : 'span';
 
   return (
     <Component
+      type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`inline-flex items-center font-medium border tabular-nums transition-colors ${
-        onClick ? 'cursor-pointer hover:bg-slate-500/15' : ''
-      } ${sizeClasses[size]} ${colorClasses[activeColor]} ${className}`}
+      className={`inline-flex items-center font-mono font-medium leading-none border tabular-nums transition-colors ${
+        onClick ? 'cursor-pointer hover:bg-dpy-raised' : ''
+      } ${sizeClasses[size]} ${TONE_CLASSES[tone]} ${className}`}
     >
-      {dot && (
+      {icon && <span className="inline-flex shrink-0" aria-hidden="true">{icon}</span>}
+      {dot && !icon && (
         <span
-          className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColorClasses[activeColor]}`}
+          aria-hidden="true"
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT_CLASSES[tone]}`}
         />
       )}
-      {children}
+      <span>{children}</span>
     </Component>
   );
 };

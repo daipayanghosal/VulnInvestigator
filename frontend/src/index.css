@@ -1,30 +1,156 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: dark;
+
+  /* DAIPAYAN v1.0 Brand Palette */
+  --dpy-signal: #00A83B;
+  --dpy-night-forest: #071B10;
+  --dpy-pine: #123522;
+  --dpy-pine-raised: #193F2B;
+  --dpy-graphite: #202522;
+  --dpy-graphite-deep: #151A17;
+  --dpy-field-paper: #F2F0E6;
+  --dpy-mist: #DDE4DA;
+  --dpy-oxide: #D95736;
+  --dpy-cobalt: #3157D5;
+
+  /* Semantic Dark Theme (Default) */
+  --dpy-bg: var(--dpy-night-forest);
+  --dpy-surface: var(--dpy-pine);
+  --dpy-surface-raised: var(--dpy-pine-raised);
+  --dpy-surface-subtle: #0D2618;
+  --dpy-surface-header: #0A2215;
+  --dpy-text: var(--dpy-field-paper);
+  --dpy-text-muted: #B7C4B9;
+  --dpy-border: #355442;
+  --dpy-border-subtle: #244030;
+  --dpy-primary: var(--dpy-signal);
+  --dpy-primary-hover: #00BD43;
+  --dpy-primary-ink: #04170B;
+  --dpy-primary-text: #75E69A;
+  --dpy-primary-tint: #0E381F;
+  --dpy-danger: var(--dpy-oxide);
+  --dpy-danger-fill: #A6381D;
+  --dpy-danger-fill-hover: #BD4224;
+  --dpy-danger-ink: #FFFFFF;
+  --dpy-danger-text: #F2F0E6;
+  --dpy-danger-tint: #341B14;
+  --dpy-info: var(--dpy-cobalt);
+  --dpy-info-ink: #F2F0E6;
+  --dpy-info-text: #F2F0E6;
+  --dpy-info-tint: #172344;
+  --dpy-focus: #75E69A;
+
+  /* Dense Technical Surfaces (Always Dark Graphite for Logs / Code / Plots) */
+  --dpy-console-bg: #151A17;
+  --dpy-console-bar: #202522;
+  --dpy-console-border: #35413A;
+  --dpy-console-text: #F2F0E6;
+  --dpy-console-muted: #B7C4B9;
+
+  /* Typography */
+  --dpy-font-display: "Manrope", "Arial", sans-serif;
+  --dpy-font-body: "IBM Plex Sans", "Arial", sans-serif;
+  --dpy-font-mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace;
+
+  /* Geometry */
+  --dpy-radius-sm: 2px;
+  --dpy-radius-md: 6px;
+  --dpy-radius-lg: 10px;
+  --dpy-radius-pill: 999px;
+
+  /* Motion */
+  --dpy-duration-fast: 120ms;
+  --dpy-duration-normal: 200ms;
+  --dpy-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Subtle Elevation */
+  --dpy-shadow-1: 0 2px 8px rgb(0 0 0 / 0.18);
+  --dpy-shadow-2: 0 12px 32px rgb(0 0 0 / 0.26);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --dpy-bg: var(--dpy-field-paper);
+  --dpy-surface: #FFFFFF;
+  --dpy-surface-raised: #E8EADF;
+  --dpy-surface-subtle: #E8EADF;
+  --dpy-surface-header: #ECEBE1;
+  --dpy-text: #17221A;
+  --dpy-text-muted: #536257;
+  --dpy-border: #C6D0C5;
+  --dpy-border-subtle: #D8E0D6;
+  --dpy-primary: #087C32;
+  --dpy-primary-hover: #066629;
+  --dpy-primary-ink: #FFFFFF;
+  --dpy-primary-text: #075E29;
+  --dpy-primary-tint: #DDE9DF;
+  --dpy-danger: var(--dpy-oxide);
+  --dpy-danger-fill: #A6381D;
+  --dpy-danger-fill-hover: #8D2F18;
+  --dpy-danger-ink: #FFFFFF;
+  --dpy-danger-text: #A6381D;
+  --dpy-danger-tint: #F4E4DF;
+  --dpy-info: var(--dpy-cobalt);
+  --dpy-info-ink: #FFFFFF;
+  --dpy-info-text: #2241A8;
+  --dpy-info-tint: #E4E9F8;
+  --dpy-focus: #075E29;
+
+  --dpy-shadow-1: 0 1px 3px rgb(23 34 26 / 0.06);
+  --dpy-shadow-2: 0 12px 32px rgb(23 34 26 / 0.14);
+}
+
+@theme inline {
+  --font-display: var(--dpy-font-display);
+  --font-sans: var(--dpy-font-body);
+  --font-mono: var(--dpy-font-mono);
+
+  --color-dpy-bg: var(--dpy-bg);
+  --color-dpy-surface: var(--dpy-surface);
+  --color-dpy-raised: var(--dpy-surface-raised);
+  --color-dpy-subtle: var(--dpy-surface-subtle);
+  --color-dpy-header: var(--dpy-surface-header);
+  --color-dpy-graphite: var(--dpy-graphite);
+  --color-dpy-console: var(--dpy-console-bg);
+  --color-dpy-console-bar: var(--dpy-console-bar);
+  --color-dpy-console-border: var(--dpy-console-border);
+  --color-dpy-console-text: var(--dpy-console-text);
+  --color-dpy-console-muted: var(--dpy-console-muted);
+  --color-dpy-text: var(--dpy-text);
+  --color-dpy-muted: var(--dpy-text-muted);
+  --color-dpy-border: var(--dpy-border);
+  --color-dpy-border-subtle: var(--dpy-border-subtle);
+  --color-dpy-primary: var(--dpy-primary);
+  --color-dpy-primary-hover: var(--dpy-primary-hover);
+  --color-dpy-primary-ink: var(--dpy-primary-ink);
+  --color-dpy-primary-text: var(--dpy-primary-text);
+  --color-dpy-primary-tint: var(--dpy-primary-tint);
+  --color-dpy-signal: var(--dpy-signal);
+  --color-dpy-oxide: var(--dpy-oxide);
+  --color-dpy-danger-fill: var(--dpy-danger-fill);
+  --color-dpy-danger-fill-hover: var(--dpy-danger-fill-hover);
+  --color-dpy-danger-ink: var(--dpy-danger-ink);
+  --color-dpy-danger-text: var(--dpy-danger-text);
+  --color-dpy-danger-tint: var(--dpy-danger-tint);
+  --color-dpy-cobalt: var(--dpy-cobalt);
+  --color-dpy-info-ink: var(--dpy-info-ink);
+  --color-dpy-info-text: var(--dpy-info-text);
+  --color-dpy-info-tint: var(--dpy-info-tint);
+  --color-dpy-focus: var(--dpy-focus);
+  --color-dpy-paper: var(--dpy-field-paper);
+  --color-dpy-mist: var(--dpy-mist);
+}
 
 @layer base {
-  :root {
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    
-    --bg-canvas-light: #F8FAFC;
-    --bg-canvas-dark: #090D16;
-    
-    --bg-card-light: #FFFFFF;
-    --bg-card-dark: #111625;
-    
-    --text-primary-light: #0F172A;
-    --text-primary-dark: #F8FAFC;
-    
-    --text-secondary-light: #475569;
-    --text-secondary-dark: #94A3B8;
-    
-    --border-light: #E2E8F0;
-    --border-dark: #1E293B;
-  }
-
   html {
-    font-family: var(--font-sans);
+    background-color: var(--dpy-bg);
+    color: var(--dpy-text);
+    font-family: var(--dpy-font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -34,14 +160,22 @@
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    background-color: var(--bg-canvas-light);
-    color: var(--text-primary-light);
-    transition: background-color 0.15s ease, color 0.15s ease;
+    background-color: var(--dpy-bg);
+    color: var(--dpy-text);
+    font-family: var(--dpy-font-body);
+    line-height: 1.55;
+    transition: background-color var(--dpy-duration-normal) var(--dpy-ease),
+      color var(--dpy-duration-normal) var(--dpy-ease);
   }
 
-  html.dark body {
-    background-color: var(--bg-canvas-dark);
-    color: var(--text-primary-dark);
+  h1, h2, h3, .dpy-display {
+    font-family: var(--dpy-font-display);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  code, pre, .dpy-mono {
+    font-family: var(--dpy-font-mono);
   }
 
   #root {
@@ -50,90 +184,112 @@
     display: flex;
     flex-direction: column;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--dpy-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--dpy-signal);
+    color: #04170B;
+  }
 }
 
-/* =========================================================================
-   REFINED CRAFT UTILITIES & TRANSITIONS
-   Quiet, high-contrast, professional cybersecurity interface depth
-   ========================================================================= */
-
-/* Soft clean shadows for cards & popovers */
-.craft-card {
-  background-color: var(--bg-card-light);
-  border: 1px solid var(--border-light);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+/* Signature DAIPAYAN motif: Crosshair / registration corner ticks (used selectively) */
+.dpy-reticle {
+  position: relative;
+}
+.dpy-reticle::before,
+.dpy-reticle::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: var(--dpy-primary);
+  border-style: solid;
+  z-index: 2;
+}
+.dpy-reticle::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+.dpy-reticle::after {
+  top: -1px;
+  right: -1px;
+  border-width: 2px 2px 0 0;
 }
 
-.dark .craft-card {
-  background-color: var(--bg-card-dark);
-  border: 1px solid var(--border-dark);
-  box-shadow: none;
+.dpy-reticle-corners {
+  position: relative;
+}
+.dpy-reticle-corners::before,
+.dpy-reticle-corners::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: var(--dpy-primary);
+  border-style: solid;
+  z-index: 2;
+}
+.dpy-reticle-corners::before {
+  bottom: -1px;
+  left: -1px;
+  border-width: 0 0 2px 2px;
+}
+.dpy-reticle-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
 }
 
-/* Backward-compatible graceful fallbacks for legacy neo classes */
-.neo-shadow,
-.neo-shadow-sm,
-.neo-shadow-lg,
-.neo-shadow-xl,
-.neo-shadow-yellow,
-.neo-shadow-cyan,
-.neo-shadow-pink,
-.neo-shadow-lime,
-.neo-shadow-purple {
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+.dpy-meta-eyebrow {
+  font-family: var(--dpy-font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.dark .neo-shadow,
-.dark .neo-shadow-sm,
-.dark .neo-shadow-lg,
-.dark .neo-shadow-xl,
-.dark .neo-shadow-yellow,
-.dark .neo-shadow-cyan,
-.dark .neo-shadow-pink,
-.dark .neo-shadow-lime,
-.dark .neo-shadow-purple {
-  box-shadow: none;
+.dpy-panel-shadow {
+  box-shadow: var(--dpy-shadow-1);
 }
 
-.neo-btn {
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
-  border-radius: 0.5rem;
-}
-.neo-btn:active {
-  transform: scale(0.98);
+.dpy-modal-shadow {
+  box-shadow: var(--dpy-shadow-2);
 }
 
-/* Refined Minimal Scrollbars */
+/* Scrollbars aligned to Graphite / Border */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
-  border-radius: 9999px;
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: var(--dpy-border);
+  border-radius: var(--dpy-radius-sm);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.5);
+  background: var(--dpy-text-muted);
 }
 
-/* Code Syntax Highlighting (Refined Dark Slate Terminal) */
+/* Code Syntax Highlighting — Graphite Technical Theme (DAIPAYAN tokens) */
 .token.comment,
 .token.prolog,
 .token.doctype,
 .token.cdata {
-  color: #64748B;
+  color: #8A9A8E;
   font-style: italic;
 }
 
 .token.punctuation {
-  color: #94A3B8;
+  color: #B7C4B9;
 }
 
 .token.property,
@@ -143,7 +299,7 @@
 .token.constant,
 .token.symbol,
 .token.deleted {
-  color: #38BDF8;
+  color: #96B3FF;
   font-weight: 500;
 }
 
@@ -153,29 +309,38 @@
 .token.char,
 .token.builtin,
 .token.inserted {
-  color: #34D399;
+  color: #75E69A;
 }
 
 .token.operator,
 .token.entity,
 .token.url {
-  color: #F43F5E;
+  color: #F29C84;
 }
 
 .token.atrule,
 .token.attr-value,
 .token.keyword {
-  color: #818CF8;
-  font-weight: 500;
+  color: #F2F0E6;
+  font-weight: 600;
 }
 
 .token.function,
 .token.class-name {
-  color: #A78BFA;
+  color: #A9D6B6;
 }
 
 .token.regex,
 .token.important,
 .token.variable {
-  color: #FBBF24;
+  color: #F29C84;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

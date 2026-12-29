@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   FiAlertCircle,
+  FiAlertTriangle,
   FiCheckCircle,
   FiCrosshair,
   FiFileText,
@@ -8,10 +9,10 @@ import {
   FiPlus,
   FiSearch,
   FiServer,
+  FiShield,
   FiSliders,
   FiTerminal,
 } from 'react-icons/fi';
-import { RiShieldFlashLine, RiTerminalBoxLine } from 'react-icons/ri';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
@@ -49,6 +50,9 @@ interface InvestigationPageProps {
   kevCatalog?: KevCatalogSummary | null;
 }
 
+const capitalize = (val: string) =>
+  val ? val.charAt(0).toUpperCase() + val.slice(1).toLowerCase() : '';
+
 export const InvestigationPage: React.FC<InvestigationPageProps> = ({
   vulnerabilities,
   assets,
@@ -70,7 +74,6 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     text: string;
   } | null>(null);
 
-  // Scoped per-CVE override states (auto-reset on target change without effect cascading)
   const [assetOverride, setAssetOverride] = useState<{ forCveId: string; assetId: string } | null>(null);
   const [showTuning, setShowTuning] = useState(false);
   const [tuningState, setTuningState] = useState<{
@@ -79,12 +82,10 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     inKev: boolean;
   } | null>(null);
 
-  // History of investigated targets in this session
   const [investigatedHistory, setInvestigatedHistory] = useState<string[]>(() =>
     selectedCveId ? [selectedCveId] : [],
   );
 
-  // Derive top curated benchmark targets directly from loaded corpus (highest KEV/displacement across varied assets)
   const dynamicBenchmarks = useMemo(() => {
     const picks: Vulnerability[] = [];
     const seenAssets = new Set<string>();
@@ -108,7 +109,6 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     return picks;
   }, [vulnerabilities]);
 
-  // Find active vulnerability
   const activeVuln = useMemo(() => {
     return (
       vulnerabilities.find((v) => v.cve_id === selectedCveId) ||
@@ -139,7 +139,6 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
       ? tuningState.inKev
       : activeVuln?.in_kev ?? false;
 
-  // Calculate factor breakdown dynamically from configured YAML weights
   const breakdown = useMemo(() => {
     if (!activeVuln) {
       return calculateFactorBreakdown({ cvss_score: 0, in_kev: false }, activeAsset, scoringConfig);
@@ -154,7 +153,6 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     );
   }, [activeVuln, activeAsset, showTuning, overrideCvss, overrideInKev, scoringConfig]);
 
-  // Correlate relevant logs strictly belonging to asset or CVE (never unrelated slice fallbacks)
   const relevantLogs = useMemo(() => {
     if (!activeVuln || !activeAsset) return [];
     const exactCveLogs = logs.filter((l) => l.cve_id === activeVuln.cve_id);
@@ -165,13 +163,11 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
   const signalLogs = useMemo(() => relevantLogs.filter((l) => !l.is_noise), [relevantLogs]);
   const noiseLogs = useMemo(() => relevantLogs.filter((l) => Boolean(l.is_noise)), [relevantLogs]);
 
-  // Dynamically correlate ATT&CK Enterprise techniques against CVE, CWEs, asset, and logs
   const matchedTechniques = useMemo(() => {
     if (!activeVuln) return [];
     return correlateAttackTechniques(activeVuln, activeAsset, techniques, relevantLogs, 6);
   }, [activeVuln, activeAsset, techniques, relevantLogs]);
 
-  // Core handler: Input any CVE -> Query external catalogues -> Correlate & ingest
   const handleAnalyzeCve = async (rawTarget?: string, explicitAssetId?: string) => {
     const query = (rawTarget || cveInput).trim().toUpperCase();
 
@@ -278,10 +274,11 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         type: 'success',
         text: `Added ${formattedCve} (${external.sources_used.join(', ')}) on ${assignedAsset?.hostname || 'Unmapped'} (${customBreakdown.total_score.toFixed(3)})`,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Check network connection';
       setStatusFeedback({
         type: 'error',
-        text: `Lookup failed for ${formattedCve}: ${err.message || 'Check network connection'}`,
+        text: `Lookup failed for ${formattedCve}: ${msg}`,
       });
     } finally {
       setIsAnalyzing(false);
@@ -290,95 +287,50 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
   if (!activeVuln || !activeAsset) {
     return (
-      <div className="p-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm flex items-center space-x-3 text-slate-600 dark:text-slate-400">
-        <FiLoader className="w-5 h-5 animate-spin text-indigo-500" />
+      <div className="p-8 rounded-[6px] border border-dpy-border bg-dpy-surface text-sm font-mono flex items-center gap-3 text-dpy-muted">
+        <FiLoader className="w-5 h-5 animate-spin text-dpy-primary-text" />
         <span>Loading vulnerability and host records...</span>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-150">
+    <div className="space-y-6">
       {/* Page Header */}
-      <div className="pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
-            <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-              Investigation
+      <div className="pb-5 border-b border-dpy-border flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="dpy-meta-eyebrow text-dpy-primary-text">
+              Investigation / Dossier
             </span>
-            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Host and telemetry view</span>
+            <span className="hidden sm:inline text-dpy-border" aria-hidden="true">/</span>
+            <span className="font-mono text-[11px] text-dpy-muted">{activeVuln.cve_id}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-dpy-text">
             Vulnerability investigation
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Inspect the target host, matched MITRE ATT&amp;CK techniques, SIEM logs, and priority score weights.
+          <p className="text-sm text-dpy-muted max-w-3xl leading-relaxed">
+            Inspect the target host, matched MITRE ATT&amp;CK techniques, SIEM logs, and CRITIC priority score weights.
           </p>
         </div>
 
         <Button
           variant="primary"
           size="md"
-          icon={<RiTerminalBoxLine className="w-4 h-4" />}
+          icon={<FiTerminal className="w-4 h-4" />}
           onClick={() => onRunAiInvestigation(activeVuln.cve_id)}
         >
           Open AI report
         </Button>
       </div>
 
-      {/* Non-Technical Guide */}
-      <ExecutiveGuide title="How this view works">
-        <div className="space-y-3">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Each view pairs CVE records with local infrastructure and log data across four panels:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                1. Flaw profile
-              </span>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                NVD description, CVSS vector string, and affected packages.
-              </p>
-            </div>
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                2. Target host
-              </span>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Hostname, criticality tier, IP address, and network exposure.
-              </p>
-            </div>
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                3. ATT&amp;CK patterns
-              </span>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Attack techniques matched against the flaw and host metadata.
-              </p>
-            </div>
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                4. Security logs
-              </span>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Host SIEM events showing matched exploit alerts vs baseline traffic.
-              </p>
-            </div>
-          </div>
-        </div>
-      </ExecutiveGuide>
-
-      {/* Target Command Center & Ingestion Toolbar */}
+      {/* Signature Motif Target Header + Selector */}
       <Panel
         title="Select vulnerability"
         subtitle="Enter a CVE ID to look up external feeds or pick one below"
-        icon={<FiCrosshair className="w-4 h-4 text-indigo-500" />}
-        accent="indigo"
+        icon={<FiCrosshair className="w-4 h-4 text-dpy-primary-text" />}
       >
         <div className="space-y-4">
-          {/* Command Input Bar */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -387,17 +339,24 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
           >
             <div className="relative flex-1">
-              <FiSearch className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <FiSearch
+                className="w-4 h-4 text-dpy-muted absolute left-3 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
+              <label htmlFor="investigation-cve-input" className="sr-only">
+                Enter CVE identifier
+              </label>
               <input
+                id="investigation-cve-input"
                 type="text"
                 value={cveInput}
                 onChange={(e) => setCveInput(e.target.value.toUpperCase())}
                 placeholder="Enter CVE ID (for example, CVE-2024-3400)"
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 font-mono placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-[6px] border border-dpy-border bg-dpy-bg text-dpy-text font-mono placeholder:font-sans placeholder:text-dpy-muted/70 transition-colors"
               />
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-2">
               <Button
                 type="submit"
                 variant="primary"
@@ -409,48 +368,53 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                 Look up CVE
               </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="md"
                 onClick={onOpenCustomCveModal}
-                className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-medium text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-                title="Add custom CVE record"
+                icon={<FiPlus className="w-4 h-4" />}
               >
-                <FiPlus className="w-4 h-4" />
                 <span className="hidden sm:inline">Custom</span>
-              </button>
+              </Button>
 
               <button
                 type="button"
                 onClick={() => setShowTuning(!showTuning)}
-                className={`p-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
-                  showTuning
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/60'
-                }`}
+                aria-expanded={showTuning}
+                aria-label="Toggle scoring parameter overrides"
                 title="Adjust test scoring parameters"
+                className={`h-9 w-9 rounded-[6px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                  showTuning
+                    ? 'border-dpy-primary bg-dpy-primary-tint text-dpy-primary-text'
+                    : 'border-dpy-border bg-dpy-surface text-dpy-muted hover:text-dpy-text hover:bg-dpy-raised'
+                }`}
               >
-                <FiSliders className="w-4 h-4" />
+                <FiSliders className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </form>
 
-          {/* Context & Parameter Fine-Tuning Drawer */}
           {showTuning && (
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div className="p-4 rounded-[6px] border border-dpy-border bg-dpy-subtle grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
-                <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1.5">
-                  Target Host Override
+                <label
+                  htmlFor="tuning-host-override"
+                  className="text-[11px] font-medium text-dpy-muted block mb-1.5"
+                >
+                  Target host override
                 </label>
                 <select
+                  id="tuning-host-override"
                   value={activeAsset.asset_id}
                   onChange={(e) =>
                     setAssetOverride({ forCveId: activeVuln.cve_id, assetId: e.target.value })
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-medium cursor-pointer"
+                  className="w-full px-2.5 py-1.5 rounded-[6px] border border-dpy-border bg-dpy-bg text-dpy-text text-xs font-medium cursor-pointer"
                 >
                   {assets.map((a) => (
                     <option key={a.asset_id} value={a.asset_id}>
-                      {a.hostname} [{a.asset_id}] &bull; Tier {a.criticality.toUpperCase()}
+                      {a.hostname} [{a.asset_id}] &middot; Tier {capitalize(a.criticality)}
                     </option>
                   ))}
                 </select>
@@ -458,14 +422,18 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    CVSS v3.1 Base Score
+                  <label
+                    htmlFor="tuning-cvss-range"
+                    className="text-[11px] font-medium text-dpy-muted"
+                  >
+                    CVSS v3.1 base score
                   </label>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                  <span className="font-mono font-semibold text-dpy-text tabular-nums">
                     {overrideCvss.toFixed(1)}
                   </span>
                 </div>
                 <input
+                  id="tuning-cvss-range"
                   type="range"
                   min="1.0"
                   max="10.0"
@@ -478,16 +446,18 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                       inKev: overrideInKev,
                     })
                   }
-                  className="w-full accent-indigo-600 cursor-pointer mt-1"
+                  className="w-full cursor-pointer mt-1"
+                  style={{ accentColor: 'var(--dpy-primary)' }}
                 />
               </div>
 
               <div className="flex flex-col justify-center">
-                <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1.5">
-                  CISA KEV Exploitation Status
-                </label>
+                <span className="text-[11px] font-medium text-dpy-muted block mb-1.5">
+                  CISA KEV exploitation status
+                </span>
                 <button
                   type="button"
+                  aria-pressed={overrideInKev}
                   onClick={() =>
                     setTuningState({
                       forCveId: activeVuln.cve_id,
@@ -495,10 +465,10 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                       inKev: !overrideInKev,
                     })
                   }
-                  className={`py-1.5 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  className={`py-1.5 px-3 rounded-[6px] border text-xs font-medium transition-colors cursor-pointer ${
                     overrideInKev
-                      ? 'border-rose-300 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      ? 'border-dpy-oxide bg-dpy-danger-tint text-dpy-danger-text'
+                      : 'border-dpy-border bg-dpy-bg text-dpy-muted hover:text-dpy-text'
                   }`}
                 >
                   {overrideInKev
@@ -509,10 +479,10 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
             </div>
           )}
 
-          {/* Quick Benchmark Presets Row */}
+          {/* Quick Targets */}
           <div className="pt-1 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-[11px] font-medium text-slate-400 mr-1">
-              Recent &amp; top:
+            <span className="text-[11px] font-mono text-dpy-muted mr-1">
+              Top targets:
             </span>
             {dynamicBenchmarks.map((preset) => {
               const isActive = activeVuln.cve_id === preset.cve_id;
@@ -520,15 +490,18 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                 <button
                   key={preset.cve_id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => handleAnalyzeCve(preset.cve_id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-mono font-medium transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[4px] border text-xs font-mono font-medium transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800'
-                      : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border border-transparent hover:border-slate-200 dark:hover:border-slate-700'
+                      ? 'bg-dpy-primary-tint text-dpy-primary-text border-dpy-primary'
+                      : 'bg-dpy-subtle text-dpy-text border-dpy-border hover:bg-dpy-raised'
                   }`}
                 >
                   <span>{preset.cve_id}</span>
-                  <span className="text-[10px] text-slate-400 ml-1.5">[{preset.matched_asset_id || 'Unmapped'}]</span>
+                  <span className="text-[10px] text-dpy-muted ml-1.5">
+                    [{preset.matched_asset_id || 'Unmapped'}]
+                  </span>
                 </button>
               );
             })}
@@ -538,11 +511,12 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                 <button
                   key={histId}
                   type="button"
+                  aria-pressed={activeVuln.cve_id === histId}
                   onClick={() => handleAnalyzeCve(histId)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-mono font-medium transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[4px] border text-xs font-mono font-medium transition-colors cursor-pointer ${
                     activeVuln.cve_id === histId
-                      ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800'
-                      : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400'
+                      ? 'bg-dpy-primary-tint text-dpy-primary-text border-dpy-primary'
+                      : 'bg-dpy-subtle text-dpy-muted border-dpy-border hover:text-dpy-text'
                   }`}
                 >
                   {histId}
@@ -550,75 +524,76 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
               ))}
           </div>
 
-          {/* Feedback Banner */}
           {statusFeedback && (
             <div
-              className={`p-3 rounded-lg border text-xs font-medium flex items-center space-x-2 ${
+              role="status"
+              className={`p-3 rounded-[4px] border text-xs font-medium flex items-center gap-2 ${
                 statusFeedback.type === 'success'
-                  ? 'border-emerald-200 dark:border-emerald-900/40 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
+                  ? 'border-dpy-primary/70 bg-dpy-primary-tint text-dpy-primary-text'
                   : statusFeedback.type === 'info'
-                  ? 'border-sky-200 dark:border-sky-900/40 bg-sky-50 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300'
-                  : 'border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'
+                  ? 'border-dpy-cobalt bg-dpy-info-tint text-dpy-info-text'
+                  : 'border-dpy-oxide bg-dpy-danger-tint text-dpy-danger-text'
               }`}
             >
               {statusFeedback.type === 'success' ? (
-                <FiCheckCircle className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <FiCheckCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               ) : statusFeedback.type === 'info' ? (
-                <FiLoader className="w-4 h-4 shrink-0 animate-spin text-sky-600 dark:text-sky-400" />
+                <FiLoader className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
               ) : (
-                <FiAlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <FiAlertCircle className="w-4 h-4 shrink-0 text-dpy-oxide" aria-hidden="true" />
               )}
               <span>{statusFeedback.text}</span>
             </div>
           )}
 
-          {/* Active Target Banner */}
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-slate-800 dark:text-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center space-x-2.5 flex-wrap gap-y-1">
-              <span className="font-medium text-slate-400">
-                Active Target:
-              </span>
-              <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-sm">
-                {activeVuln.cve_id}
-              </span>
-              <Badge color="indigo" size="xs">
-                Score: {breakdown.total_score.toFixed(3)}
-              </Badge>
-              {activeVuln.in_kev && (
-                <Badge color="rose" size="xs" dot>
-                  CISA KEV Active
+          {/* Active Target Banner with Signature DAIPAYAN Registration Marks */}
+          <div className="dpy-reticle">
+            <div className="dpy-reticle-corners p-4 rounded-[6px] border border-dpy-border bg-dpy-subtle text-dpy-text flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="font-mono text-[11px] text-dpy-muted">Active target</span>
+                <span className="font-mono font-bold text-dpy-text text-sm sm:text-base tabular-nums">
+                  {activeVuln.cve_id}
+                </span>
+                <Badge color="signal" size="xs">
+                  Score {breakdown.total_score.toFixed(3)}
                 </Badge>
-              )}
-            </div>
+                {activeVuln.in_kev && (
+                  <Badge color="oxide" size="xs" icon={<FiAlertTriangle className="w-2.5 h-2.5" />}>
+                    CISA KEV Active
+                  </Badge>
+                )}
+              </div>
 
-            <div className="flex items-center space-x-2">
-              <FiServer className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="font-medium text-slate-500 dark:text-slate-400 shrink-0">
-                Target Host:
-              </span>
-              <select
-                value={activeAsset.asset_id}
-                onChange={(e) =>
-                  setAssetOverride({ forCveId: activeVuln.cve_id, assetId: e.target.value })
-                }
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-medium focus:outline-none cursor-pointer"
-                title="Switch target enterprise host to test contextual risk impact"
-              >
-                {assets.map((a) => (
-                  <option key={a.asset_id} value={a.asset_id}>
-                    {a.hostname} [{a.asset_id}] &bull; Tier {a.criticality.toUpperCase()} &bull; Zone: {a.exposure.toUpperCase()}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                <FiServer className="w-3.5 h-3.5 text-dpy-muted shrink-0" aria-hidden="true" />
+                <label htmlFor="active-target-host-select" className="font-medium text-dpy-muted shrink-0">
+                  Target host:
+                </label>
+                <select
+                  id="active-target-host-select"
+                  value={activeAsset.asset_id}
+                  onChange={(e) =>
+                    setAssetOverride({ forCveId: activeVuln.cve_id, assetId: e.target.value })
+                  }
+                  className="px-2.5 py-1.5 rounded-[4px] border border-dpy-border bg-dpy-bg text-dpy-text text-xs font-medium cursor-pointer max-w-full"
+                  title="Switch target enterprise host to test contextual risk impact"
+                >
+                  {assets.map((a) => (
+                    <option key={a.asset_id} value={a.asset_id}>
+                      {a.hostname} [{a.asset_id}] &middot; Tier {capitalize(a.criticality)} &middot; {capitalize(a.exposure.replace('_', ' '))}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         </div>
       </Panel>
 
-      {/* Hero Scoreboard Component */}
+      {/* Hero Scoreboard */}
       <HeroScoreboard vuln={activeVuln} asset={activeAsset} breakdown={breakdown} />
 
-      {/* Vulnerability Mechanics & Plotted Attack Architecture Map */}
+      {/* Attack Path & Exposure Map */}
       <VulnerabilityPropagationMap
         vuln={activeVuln}
         asset={activeAsset}
@@ -627,31 +602,29 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         sourceIp={signalLogs[0]?.source_ip || ''}
       />
 
-      {/* Two-Column Details: Vulnerability Mechanics vs. Target Asset Coordinates */}
+      {/* Vulnerability Details & Target Host */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Left Panel: Vulnerability Profile */}
         <Panel
           title="Vulnerability details"
           subtitle="NVD description, CVSS vector, and affected software"
-          icon={<FiFileText className="w-4 h-4 text-slate-500" />}
-          accent="slate"
+          icon={<FiFileText className="w-4 h-4" />}
         >
           <div className="space-y-3.5 text-xs">
             <div>
-              <span className="font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                Description &amp; Mechanism
+              <span className="font-medium text-dpy-muted block mb-1">
+                Description and mechanism
               </span>
-              <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 leading-relaxed text-xs">
+              <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-subtle text-dpy-text leading-relaxed">
                 {activeVuln.description || 'No description recorded in database.'}
               </div>
             </div>
 
             {activeVuln.cvss_vector && (
               <div>
-                <span className="font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                  CVSS v3.1 Vector String
+                <span className="font-medium text-dpy-muted block mb-1">
+                  CVSS v3.1 vector string
                 </span>
-                <div className="p-2 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 font-mono text-slate-800 dark:text-slate-200 overflow-x-auto text-[11px]">
+                <div className="p-2.5 rounded-[4px] border border-dpy-border bg-dpy-bg font-mono text-dpy-text overflow-x-auto text-[11px]">
                   {activeVuln.cvss_vector}
                 </div>
               </div>
@@ -659,10 +632,10 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
             {activeVuln.affected_products && (
               <div>
-                <span className="font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                  Affected Products / CPE
+                <span className="font-medium text-dpy-muted block mb-1">
+                  Affected products / CPE
                 </span>
-                <div className="p-2 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 font-mono text-slate-800 dark:text-slate-200 truncate text-[11px]">
+                <div className="p-2.5 rounded-[4px] border border-dpy-border bg-dpy-bg font-mono text-dpy-text truncate text-[11px]">
                   {activeVuln.affected_products}
                 </div>
               </div>
@@ -672,7 +645,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
               <div className="pt-1 space-y-2">
                 <div className="flex flex-wrap gap-1.5">
                   {activeVuln.epss_score !== undefined && (
-                    <Badge color="indigo" size="xs">
+                    <Badge color="cobalt" size="xs">
                       EPSS: {(activeVuln.epss_score * 100).toFixed(2)}%
                       {activeVuln.epss_percentile !== undefined
                         ? ` (P${Math.round(activeVuln.epss_percentile * 100)})`
@@ -680,14 +653,16 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                     </Badge>
                   )}
                   {activeVuln.cwe_ids?.map((cwe) => (
-                    <Badge key={cwe} color="cyan" size="xs">
+                    <Badge key={cwe} color="slate" size="xs">
                       {cwe}
                     </Badge>
                   ))}
                 </div>
                 {activeVuln.kev_required_action && (
-                  <div className="p-2.5 rounded-lg border border-rose-200/80 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 text-xs text-rose-800 dark:text-rose-300">
-                    <span className="font-semibold block text-[11px] mb-0.5">CISA KEV Required Action:</span>
+                  <div className="p-3 rounded-[4px] border border-dpy-oxide bg-dpy-danger-tint text-xs text-dpy-text">
+                    <span className="font-mono font-semibold text-dpy-danger-text block text-[11px] mb-0.5">
+                      CISA KEV required action
+                    </span>
                     <span>{activeVuln.kev_required_action}</span>
                   </div>
                 )}
@@ -696,56 +671,54 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
           </div>
         </Panel>
 
-        {/* Right Panel: Target Asset Coordinates */}
         <Panel
           title="Target host"
           subtitle="Asset inventory record, criticality tier, and network zone"
-          icon={<FiServer className="w-4 h-4 text-slate-500" />}
-          accent="slate"
+          icon={<FiServer className="w-4 h-4" />}
         >
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-              <span className="font-medium text-slate-400 block text-[10px] uppercase tracking-wider mb-0.5">
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-subtle">
+              <span className="font-mono text-dpy-muted block text-[10px] mb-1">
                 Hostname
               </span>
-              <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+              <span className="font-mono font-semibold text-dpy-text text-sm">
                 {activeAsset.hostname}
               </span>
             </div>
 
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-              <span className="font-medium text-slate-400 block text-[10px] uppercase tracking-wider mb-0.5">
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-subtle">
+              <span className="font-mono text-dpy-muted block text-[10px] mb-1">
                 Asset ID / IP
               </span>
-              <span className="font-mono font-medium text-slate-900 dark:text-slate-100 text-xs">
+              <span className="font-mono font-medium text-dpy-text text-xs tabular-nums">
                 {activeAsset.asset_id} ({activeAsset.ip})
               </span>
             </div>
 
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-              <span className="font-medium text-slate-400 block text-[10px] uppercase tracking-wider mb-0.5">
-                Criticality Tier
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-subtle">
+              <span className="font-mono text-dpy-muted block text-[10px] mb-1">
+                Criticality tier
               </span>
-              <span className="font-medium text-xs text-slate-800 dark:text-slate-200 capitalize">
-                Tier {activeAsset.criticality}
+              <span className="font-medium text-xs text-dpy-text">
+                Tier {capitalize(activeAsset.criticality)}
               </span>
             </div>
 
-            <div className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
-              <span className="font-medium text-slate-400 block text-[10px] uppercase tracking-wider mb-0.5">
-                Network Exposure
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-subtle">
+              <span className="font-mono text-dpy-muted block text-[10px] mb-1">
+                Network exposure
               </span>
-              <span className="font-medium text-xs text-slate-800 dark:text-slate-200 capitalize">
-                {activeAsset.exposure.replace('_', ' ')}
+              <span className="font-medium text-xs text-dpy-text">
+                {capitalize(activeAsset.exposure.replace('_', ' '))}
               </span>
             </div>
           </div>
 
-          <div className="text-xs space-y-1.5 pt-3.5 border-t border-slate-200/80 dark:border-slate-800 mt-3.5">
-            <span className="font-medium text-slate-500 dark:text-slate-400 block">
-              Operational Role &amp; Software Stack
+          <div className="text-xs space-y-2 pt-4 border-t border-dpy-border mt-4">
+            <span className="font-medium text-dpy-muted block">
+              Operational role and software stack
             </span>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-xs">
+            <p className="text-dpy-text leading-relaxed text-xs">
               {activeAsset.notes || 'Enterprise production server system.'}
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -756,49 +729,48 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                   </Badge>
                 ))
               ) : (
-                <span className="font-mono text-slate-700 dark:text-slate-300">{activeAsset.software}</span>
+                <span className="font-mono text-dpy-text">{activeAsset.software}</span>
               )}
             </div>
           </div>
         </Panel>
       </div>
 
-      {/* Correlated MITRE ATT&CK Techniques Panel */}
+      {/* Matched ATT&CK Techniques */}
       <Panel
         title="Matched ATT&CK techniques"
         subtitle={`Related tactics and techniques from ${techniques.length} Enterprise ATT&CK entries`}
-        icon={<FiCrosshair className="w-4 h-4 text-indigo-500" />}
-        accent="indigo"
+        icon={<FiCrosshair className="w-4 h-4 text-dpy-cobalt" />}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {matchedTechniques.map((tech) => (
             <div
               key={tech.id}
-              className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/60 space-y-2 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+              className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-subtle space-y-2 hover:bg-dpy-raised transition-colors"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 {tech.url ? (
                   <a
                     href={tech.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-mono font-semibold text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                    className="font-mono font-semibold text-xs text-dpy-primary-text underline underline-offset-2 hover:opacity-80 transition-opacity"
                   >
                     {tech.id}
                   </a>
                 ) : (
-                  <span className="font-mono font-semibold text-xs text-indigo-600 dark:text-indigo-400">
+                  <span className="font-mono font-semibold text-xs text-dpy-primary-text">
                     {tech.id}
                   </span>
                 )}
-                <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
+                <span className="font-mono text-[10px] font-medium text-dpy-muted truncate">
                   {tech.tactics}
                 </span>
               </div>
-              <h4 className="font-semibold text-xs text-slate-900 dark:text-slate-100">
+              <h3 className="font-display font-bold text-xs text-dpy-text">
                 {tech.name}
-              </h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">
+              </h3>
+              <p className="text-[11px] text-dpy-muted leading-relaxed line-clamp-3">
                 {tech.description}
               </p>
             </div>
@@ -806,50 +778,49 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         </div>
       </Panel>
 
-      {/* Correlated SIEM Security Telemetry Terminal */}
+      {/* SIEM Security Logs — Graphite Dense Technical Surface */}
       <Panel
         title="SIEM security logs"
-        subtitle={`${signalLogs.length} exploit alerts &bull; ${noiseLogs.length} baseline entries`}
-        icon={<FiTerminal className="w-4 h-4 text-slate-500" />}
-        accent="slate"
+        subtitle={`${signalLogs.length} exploit alerts / ${noiseLogs.length} baseline entries`}
+        icon={<FiTerminal className="w-4 h-4" />}
         noPadding
       >
-        <div className="overflow-x-auto bg-slate-950 text-slate-200 rounded-b-xl font-mono text-xs">
-          <table className="w-full text-left">
+        <div className="overflow-x-auto bg-dpy-console text-dpy-console-text font-mono text-xs">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-800/80 text-[10px] uppercase text-slate-400">
-                <th className="py-2.5 px-3.5">Event ID</th>
-                <th className="py-2.5 px-3.5">Timestamp</th>
-                <th className="py-2.5 px-3.5">Source IP</th>
-                <th className="py-2.5 px-3.5">Technique</th>
-                <th className="py-2.5 px-3.5">Raw log</th>
+              <tr className="border-b border-dpy-console-border bg-dpy-console-bar text-[11px] text-[#B7C4B9]">
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Event ID</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Timestamp</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Source IP</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Technique</th>
+                <th scope="col" className="py-2.5 px-3.5 font-medium">Raw log</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-900/80">
+            <tbody className="divide-y divide-[#252D28] tabular-nums">
               {signalLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 px-4 text-center text-slate-500 text-xs font-sans">
+                  <td colSpan={5} className="py-8 px-4 text-center text-[#B7C4B9] text-xs font-sans">
                     No security logs recorded on {activeAsset.hostname} ({activeAsset.asset_id}) for {activeVuln.cve_id}.
                   </td>
                 </tr>
               ) : (
                 signalLogs.map((log) => (
-                  <tr key={log.event_id} className="hover:bg-slate-900/50 transition-colors">
-                    <td className="py-2.5 px-3.5 text-sky-400 font-semibold">
+                  <tr key={log.event_id} className="hover:bg-[#1E2521] transition-colors">
+                    <td className="py-2.5 px-3.5 text-[#75E69A] font-medium whitespace-nowrap">
                       {log.event_id}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-400 text-[11px]">
+                    <td className="py-2.5 px-3.5 text-[#B7C4B9] text-[11px] whitespace-nowrap">
                       {log.timestamp.slice(0, 19).replace('T', ' ')}
                     </td>
-                    <td className="py-2.5 px-3.5 text-amber-300">
+                    <td className="py-2.5 px-3.5 text-[#F29C84] whitespace-nowrap">
                       {log.source_ip}
                     </td>
-                    <td className="py-2.5 px-3.5">
-                      <span className="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 text-[10px] font-medium border border-sky-800/50">
+                    <td className="py-2.5 px-3.5 whitespace-nowrap">
+                      <span className="px-1.5 py-0.5 rounded-[2px] bg-[#172344] text-[#F2F0E6] text-[10.5px] font-medium border border-[#3157D5]">
                         {log.technique_id}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-300 text-[11px] max-w-md truncate">
+                    <td className="py-2.5 px-3.5 text-[#F2F0E6] text-[11px] max-w-md truncate">
                       {log.raw_log}
                     </td>
                   </tr>
@@ -860,30 +831,64 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         </div>
       </Panel>
 
-      {/* Action Footer: Generate Evidence Dossier */}
-      <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* Action Footer */}
+      <div className="p-5 rounded-[6px] border border-dpy-console-border bg-dpy-console text-dpy-console-text flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <RiTerminalBoxLine className="w-5 h-5 text-indigo-400" />
-            <h3 className="font-semibold text-sm sm:text-base tracking-tight text-white">
+          <div className="flex items-center gap-2">
+            <FiTerminal className="w-4 h-4 text-[#75E69A]" aria-hidden="true" />
+            <h2 className="font-display font-bold text-sm sm:text-base tracking-[-0.02em] text-[#F2F0E6]">
               Generate incident report
-            </h3>
+            </h2>
           </div>
-          <p className="text-xs text-slate-400 mt-1 max-w-xl leading-relaxed">
-            Create an AI summary with verified log citations and Splunk or Elasticsearch queries.
+          <p className="text-xs text-[#B7C4B9] mt-1 max-w-xl leading-relaxed">
+            Create an evidence-grounded summary with verified log citations and Splunk or Elasticsearch queries.
           </p>
         </div>
 
         <Button
           variant="primary"
           size="lg"
-          icon={<RiShieldFlashLine className="w-4 h-4" />}
+          icon={<FiShield className="w-4 h-4" />}
           onClick={() => onRunAiInvestigation(activeVuln.cve_id)}
           className="whitespace-nowrap"
         >
           Generate report
         </Button>
       </div>
+
+      <ExecutiveGuide title="How this view works">
+        <div className="space-y-3">
+          <p className="text-xs sm:text-sm text-dpy-muted leading-relaxed">
+            Each view pairs CVE records with local infrastructure and log data across four panels:
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1">1. Flaw profile</span>
+              <p className="text-[11px] text-dpy-muted leading-relaxed">
+                NVD description, CVSS vector string, and affected packages.
+              </p>
+            </div>
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1">2. Target host</span>
+              <p className="text-[11px] text-dpy-muted leading-relaxed">
+                Hostname, criticality tier, IP address, and network exposure.
+              </p>
+            </div>
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1">3. ATT&amp;CK patterns</span>
+              <p className="text-[11px] text-dpy-muted leading-relaxed">
+                Attack techniques matched against the flaw and host metadata.
+              </p>
+            </div>
+            <div className="p-3 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1">4. Security logs</span>
+              <p className="text-[11px] text-dpy-muted leading-relaxed">
+                Host SIEM events showing matched exploit alerts vs baseline traffic.
+              </p>
+            </div>
+          </div>
+        </div>
+      </ExecutiveGuide>
     </div>
   );
 };

@@ -14,7 +14,10 @@ export type PanelAccent =
   | 'amber'
   | 'emerald'
   | 'indigo'
-  | 'slate';
+  | 'slate'
+  | 'oxide'
+  | 'cobalt'
+  | 'signal';
 
 export interface PanelProps {
   title?: React.ReactNode;
@@ -45,29 +48,28 @@ export const Panel: React.FC<PanelProps> = ({
   const hasHeader = Boolean(title || subtitle || icon || badge || actions);
 
   return (
-    <div
-      className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs overflow-hidden transition-colors ${className}`}
+    <section
+      className={`rounded-[6px] border border-dpy-border bg-dpy-surface dpy-panel-shadow overflow-hidden transition-colors ${className}`}
     >
-      {/* Clean Header Bar */}
       {hasHeader && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-b border-dpy-border bg-dpy-subtle">
           <div className="flex items-center gap-2.5 min-w-0">
             {icon && (
-              <span className="text-slate-400 dark:text-slate-500 flex items-center shrink-0">
+              <span className="text-dpy-muted flex items-center shrink-0" aria-hidden="true">
                 {icon}
               </span>
             )}
             <div className="min-w-0">
               {title && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  <h2 className="font-display text-sm sm:text-[15px] font-bold text-dpy-text tracking-[-0.02em]">
                     {title}
-                  </h3>
+                  </h2>
                   {badge}
                 </div>
               )}
               {subtitle && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                <p className="text-xs text-dpy-muted mt-0.5">
                   {subtitle}
                 </p>
               )}
@@ -75,23 +77,21 @@ export const Panel: React.FC<PanelProps> = ({
           </div>
 
           {actions && (
-            <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+            <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
               {actions}
             </div>
           )}
         </div>
       )}
 
-      {/* Main Content Area */}
       <div className={noPadding ? '' : 'p-5 sm:p-6'}>{children}</div>
 
-      {/* Optional Card Footer */}
       {footer && (
-        <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-800/20 text-xs text-slate-500 dark:text-slate-400">
+        <div className="px-5 py-3 border-t border-dpy-border bg-dpy-subtle text-xs text-dpy-muted">
           {footer}
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

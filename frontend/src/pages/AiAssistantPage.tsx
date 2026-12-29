@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FiAlertCircle,
+  FiAlertTriangle,
   FiCheck,
   FiCopy,
   FiKey,
   FiLoader,
   FiRefreshCw,
   FiServer,
+  FiShield,
   FiZap,
 } from 'react-icons/fi';
-import { RiShieldCheckLine } from 'react-icons/ri';
 import { Badge, Button, KpiTile, Panel } from '../components/common';
 import { ExecutiveGuide } from '../components/ExecutiveGuide';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
@@ -112,7 +113,8 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
 
   const handleCopyEntireDossier = () => {
     if (!report) return;
-    const fullText = `# ${report.title}\nGenerated: ${report.generated_at}\nGrounding Score: ${report.grounding_score}%\n\n` +
+    const fullText =
+      `# ${report.title}\nGenerated: ${report.generated_at}\nGrounding Score: ${report.grounding_score}%\n\n` +
       report.sections.map((s) => `## ${s.title}\n\n${s.content}\n`).join('\n');
     navigator.clipboard.writeText(fullText);
     setCopiedDossier(true);
@@ -120,24 +122,24 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-150">
+    <div className="space-y-6">
       {/* Header Bar */}
-      <div className="pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 flex-wrap gap-y-1 mb-1.5">
-            <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wide uppercase">
-              AI report
+      <div className="pb-5 border-b border-dpy-border flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="dpy-meta-eyebrow text-dpy-primary-text">
+              AI report / Synthesis
             </span>
-            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-            <Badge color="emerald" size="xs">
+            <span className="hidden sm:inline text-dpy-border" aria-hidden="true">/</span>
+            <Badge color="signal" size="xs" icon={<FiShield className="w-2.5 h-2.5" />}>
               Citation checked
             </Badge>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-dpy-text">
             Incident report and hunting queries
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-3xl leading-relaxed">
-            Draft a Gemini summary citing local host, CVE, and SIEM records. Claims without matching evidence are flagged.
+          <p className="text-sm text-dpy-muted max-w-3xl leading-relaxed">
+            Draft a Gemini summary citing local host, CVE, and SIEM records. Claims without matching evidence are flagged explicitly.
           </p>
         </div>
 
@@ -152,7 +154,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
           </Button>
 
           <Button
-            variant="primary"
+            variant={hasApiKey ? 'primary' : 'secondary'}
             size="md"
             onClick={handleRunInvestigation}
             disabled={isLoading}
@@ -169,88 +171,49 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
         </div>
       </div>
 
-      {/* Non-Technical Guide */}
-      <ExecutiveGuide title="How report verification works">
-        <div className="space-y-3">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Reports pass through three checks to keep generated identifiers tied to loaded records:
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1">
-            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                1. Scoped input
-              </span>
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                The model receives only the selected CVE, matched host details, techniques, and log events.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                2. Citation matching
-              </span>
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Every cited CVE ID, ATT&amp;CK technique, IP, and event ID is matched against the evidence bundle.
-              </p>
-            </div>
-            <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 block mb-1">
-                3. Flagged assumptions
-              </span>
-              <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                Lines marked [UNSUPPORTED] or referencing unknown identifiers are highlighted for review.
-              </p>
-            </div>
-          </div>
-        </div>
-      </ExecutiveGuide>
-
-      {/* Active Target Banner & Target Selector Console */}
-      <div className="p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        {/* Left: Active Target Details */}
-        <div className="flex items-center space-x-3 flex-wrap gap-y-2 text-xs">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="font-medium text-slate-400 uppercase tracking-wider text-[11px]">
-            Target host
-          </span>
-          <Badge color="indigo" size="sm">
+      {/* Active Target Banner & Selector */}
+      <div className="p-3.5 sm:p-4 rounded-[6px] border border-dpy-border bg-dpy-surface flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 flex-wrap text-xs">
+          <span className="w-2 h-2 rounded-full bg-dpy-primary shrink-0" aria-hidden="true" />
+          <span className="font-mono text-[11px] text-dpy-muted">Target host</span>
+          <Badge color="cobalt" size="sm">
             {activeVuln.cve_id}
           </Badge>
-          <div className="flex items-center space-x-1.5 font-medium text-slate-800 dark:text-slate-200">
-            <FiServer className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-semibold">{activeAsset.hostname}</span>
-            <span className="text-slate-400">[{activeAsset.asset_id}]</span>
-            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
-            <span className="text-slate-500 font-mono">{activeAsset.ip}</span>
+          <div className="flex items-center gap-1.5 font-medium text-dpy-text">
+            <FiServer className="w-3.5 h-3.5 text-dpy-muted" aria-hidden="true" />
+            <span className="font-mono font-semibold">{activeAsset.hostname}</span>
+            <span className="font-mono text-dpy-muted">[{activeAsset.asset_id}]</span>
+            <span className="text-dpy-border" aria-hidden="true">/</span>
+            <span className="text-dpy-muted font-mono tabular-nums">{activeAsset.ip}</span>
           </div>
         </div>
 
-        {/* Right: Scores & Target Dropdown Selector */}
-        <div className="flex items-center space-x-2 flex-wrap gap-y-2 text-xs">
-          <Badge color="indigo" size="sm">
-            Priority: {activeVuln.risk_score.toFixed(3)}
+        <div className="flex items-center gap-2 flex-wrap text-xs">
+          <Badge color="signal" size="sm">
+            Priority {activeVuln.risk_score.toFixed(3)}
           </Badge>
           <Badge color="slate" size="sm">
             CVSS {activeVuln.cvss_score.toFixed(1)}
           </Badge>
           {activeVuln.in_kev && (
-            <Badge color="rose" size="sm">
-              CISA KEV Active
+            <Badge color="oxide" size="sm" icon={<FiAlertTriangle className="w-3 h-3" />}>
+              CISA KEV
             </Badge>
           )}
 
-          {/* Synchronized Target CVE Switcher Dropdown */}
-          <div className="flex items-center space-x-2 pl-2 border-l border-slate-200 dark:border-slate-800">
-            <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">
+          <div className="flex items-center gap-2 pl-2 border-l border-dpy-border">
+            <label htmlFor="ai-target-select" className="text-[11px] font-medium text-dpy-muted hidden sm:inline">
               Target:
-            </span>
+            </label>
             <select
+              id="ai-target-select"
               value={activeVuln.cve_id}
               onChange={(e) => onSelectCve?.(e.target.value)}
-              className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+              className="px-2.5 py-1.5 rounded-[4px] border border-dpy-border bg-dpy-bg font-mono text-xs text-dpy-text cursor-pointer"
             >
               {vulnerabilities.slice(0, 30).map((v) => (
                 <option key={v.cve_id} value={v.cve_id}>
-                  {v.cve_id} (Risk: {v.risk_score.toFixed(3)})
+                  {v.cve_id} (Risk {v.risk_score.toFixed(3)})
                 </option>
               ))}
             </select>
@@ -258,27 +221,30 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
         </div>
       </div>
 
-      {/* Loading Terminal Indicator */}
+      {/* Loading Indicator */}
       {isLoading && (
-        <div className="p-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs text-center space-y-3">
-          <div className="inline-flex items-center justify-center p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
-            <FiLoader className="w-7 h-7 animate-spin" />
+        <div className="p-8 rounded-[6px] border border-dpy-border bg-dpy-surface text-center space-y-3">
+          <div className="inline-flex items-center justify-center p-3 rounded-[6px] border border-dpy-border bg-dpy-subtle text-dpy-primary-text">
+            <FiLoader className="w-6 h-6 animate-spin" aria-hidden="true" />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="font-display text-sm font-bold text-dpy-text">
               Generating report...
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Sending evidence bundle to Gemini and checking returned citations.
+            </h2>
+            <p className="text-xs text-dpy-muted mt-1">
+              Sending evidence bundle to Gemini and validating returned citations.
             </p>
           </div>
         </div>
       )}
 
-      {/* Error Message */}
+      {/* Error */}
       {errorMsg && (
-        <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 text-xs font-medium flex items-center space-x-2">
-          <FiAlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+        <div
+          role="alert"
+          className="p-3.5 rounded-[6px] border border-dpy-oxide bg-dpy-danger-tint text-dpy-danger-text text-xs font-medium flex items-center gap-2"
+        >
+          <FiAlertCircle className="w-4 h-4 shrink-0 text-dpy-oxide" aria-hidden="true" />
           <span>Report error: {errorMsg}</span>
         </div>
       )}
@@ -286,51 +252,62 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
       {/* Report Content */}
       {report && !isLoading && (
         <div className="space-y-6">
-          {/* Evidence Grounding Scoreboard Tiles */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <KpiTile
               title="Citation match rate"
               value={`${report.grounding_score.toFixed(1)}%`}
-              badge="Verified"
-              accentColor="cyan"
+              badge={<Badge color="signal" size="xs" icon={<FiCheck className="w-2.5 h-2.5" />}>Verified</Badge>}
+              accentColor="signal"
               subtitle="Share of extracted entity tokens matched to input records"
             />
             <KpiTile
               title="Verified citations"
               value={report.citations_found}
-              badge="Matched"
-              accentColor="indigo"
+              badge={<Badge color="cobalt" size="xs">Matched</Badge>}
+              accentColor="cobalt"
               subtitle="CVE IDs, MITRE techniques, hostnames, and event IDs found"
             />
             <KpiTile
               title="Unverified claims"
               value={report.unsupported_claims_count}
-              badge={report.unsupported_claims_count === 0 ? 'None' : 'Flagged'}
-              accentColor={report.unsupported_claims_count === 0 ? 'emerald' : 'amber'}
+              badge={
+                <Badge
+                  color={report.unsupported_claims_count === 0 ? 'signal' : 'oxide'}
+                  size="xs"
+                  icon={
+                    report.unsupported_claims_count === 0 ? (
+                      <FiCheck className="w-2.5 h-2.5" />
+                    ) : (
+                      <FiAlertTriangle className="w-2.5 h-2.5" />
+                    )
+                  }
+                >
+                  {report.unsupported_claims_count === 0 ? 'None' : 'Flagged'}
+                </Badge>
+              }
+              accentColor={report.unsupported_claims_count === 0 ? 'signal' : 'oxide'}
               subtitle="Statements marked unsupported or referencing unknown tokens"
             />
           </div>
 
-          {/* Corroborated Citations Ribbon */}
           <Panel
             title="Verified citations"
             subtitle="CVE IDs, hosts, techniques, and log event IDs matched in loaded data"
-            accent="slate"
           >
-            <div className="flex flex-wrap gap-2 pt-1 font-mono">
+            <div className="flex flex-wrap gap-2 font-mono">
               {report.citations.map((c, i) => (
-                <div
+                <Badge
                   key={i}
-                  className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium"
+                  color="signal"
+                  size="sm"
+                  icon={<FiShield className="w-3 h-3" />}
                 >
-                  <RiShieldCheckLine className="w-3.5 h-3.5" />
-                  <span>{c}</span>
-                </div>
+                  {c}
+                </Badge>
               ))}
             </div>
           </Panel>
 
-          {/* Detailed Report Dossier Panel */}
           <Panel
             title={report.title}
             subtitle={
@@ -338,7 +315,6 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
                 ? 'Generated via Gemini from loaded logs and CVE records'
                 : 'Evidence brief built from loaded records'
             }
-            accent="indigo"
             actions={
               <Button
                 variant="secondary"
@@ -346,7 +322,7 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
                 onClick={handleCopyEntireDossier}
                 icon={
                   copiedDossier ? (
-                    <FiCheck className="w-3.5 h-3.5 text-emerald-500" />
+                    <FiCheck className="w-3.5 h-3.5 text-dpy-primary-text" />
                   ) : (
                     <FiCopy className="w-3.5 h-3.5" />
                   )
@@ -356,55 +332,79 @@ export const AiAssistantPage: React.FC<AiAssistantPageProps> = ({
               </Button>
             }
             footer={
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
-                <div className="flex items-center space-x-2">
-                  <FiZap className="w-4 h-4 text-indigo-500" />
-                  <span className="font-sans">
-                    Entity citations checked against loaded asset and log records
-                  </span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-dpy-muted">
+                <div className="flex items-center gap-2">
+                  <FiZap className="w-3.5 h-3.5 text-dpy-primary-text shrink-0" aria-hidden="true" />
+                  <span>Entity citations checked against loaded asset and log records</span>
                 </div>
-                <span>
+                <span className="font-mono text-[11px] tabular-nums">
                   Generated: {report.generated_at ? new Date(report.generated_at).toLocaleString() : 'N/A'}
                 </span>
               </div>
             }
           >
-            <div className="space-y-4 pt-1">
+            <div className="space-y-4">
               {report.sections.map((sec, secIdx) => {
                 const sectionNumber = String(secIdx + 1).padStart(2, '0');
                 const cleanTitle = sec.title.replace(/^\d+\.\s*/, '');
 
                 return (
-                  <div
+                  <article
                     key={secIdx}
-                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 overflow-hidden shadow-xs"
+                    className="rounded-[6px] border border-dpy-border bg-dpy-bg overflow-hidden"
                   >
-                    {/* Section Ribbon */}
-                    <div className="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 flex items-center justify-between">
-                      <div className="flex items-center space-x-2.5">
-                        <span className="font-mono text-xs font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                    <div className="px-4 py-2.5 border-b border-dpy-border bg-dpy-subtle flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded-[2px] border border-dpy-border bg-dpy-surface text-dpy-primary-text tabular-nums shrink-0">
                           {sectionNumber}
                         </span>
-                        <h3 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        <h3 className="font-display text-xs sm:text-sm font-bold text-dpy-text truncate">
                           {cleanTitle}
                         </h3>
                       </div>
-                      <Badge color="slate" size="xs">
-                        Verified
+                      <Badge color="signal" size="xs" icon={<FiCheck className="w-2.5 h-2.5" />}>
+                        Checked
                       </Badge>
                     </div>
 
-                    {/* Section Body */}
                     <div className="p-4 sm:p-5">
                       <MarkdownRenderer content={sec.content} />
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
           </Panel>
         </div>
       )}
+
+      <ExecutiveGuide title="How report verification works">
+        <div className="space-y-3">
+          <p className="text-xs sm:text-sm text-dpy-muted leading-relaxed">
+            Reports pass through three checks to keep generated identifiers tied to loaded records:
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1">1. Scoped input</span>
+              <p className="text-[11px] leading-relaxed text-dpy-muted">
+                The model receives only the selected CVE, matched host details, techniques, and log events.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1">2. Citation matching</span>
+              <p className="text-[11px] leading-relaxed text-dpy-muted">
+                Every cited CVE ID, ATT&amp;CK technique, IP, and event ID is matched against the evidence bundle.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-surface">
+              <span className="font-display font-bold text-dpy-text block mb-1">3. Flagged assumptions</span>
+              <p className="text-[11px] leading-relaxed text-dpy-muted">
+                Lines marked [UNSUPPORTED] or referencing unknown identifiers are highlighted for analyst review.
+              </p>
+            </div>
+          </div>
+        </div>
+      </ExecutiveGuide>
     </div>
   );
 };

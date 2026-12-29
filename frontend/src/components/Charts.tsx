@@ -1,11 +1,48 @@
 import React from 'react';
+import {
+  FiAlertTriangle,
+  FiArrowDownRight,
+  FiArrowUpRight,
+  FiInfo,
+  FiMinus,
+} from 'react-icons/fi';
 import { RiskBand, Vulnerability } from '../types';
-import { Badge } from './common/Badge';
+import { Badge, BadgeColor } from './common/Badge';
 
 interface Top10BarChartProps {
   vulnerabilities: Vulnerability[];
   onSelectCve?: (cveId: string) => void;
 }
+
+const BAND_META: Record<
+  RiskBand,
+  { barClass: string; badge: BadgeColor; icon: React.ReactNode; label: string }
+> = {
+  Critical: {
+    barClass: 'bg-dpy-oxide',
+    badge: 'oxide',
+    icon: <FiAlertTriangle className="w-3 h-3" />,
+    label: 'Critical',
+  },
+  High: {
+    barClass: 'bg-dpy-oxide/75',
+    badge: 'orange',
+    icon: <FiArrowUpRight className="w-3 h-3" />,
+    label: 'High',
+  },
+  Medium: {
+    barClass: 'bg-dpy-cobalt',
+    badge: 'cobalt',
+    icon: <FiInfo className="w-3 h-3" />,
+    label: 'Medium',
+  },
+  Low: {
+    barClass: 'bg-dpy-primary',
+    badge: 'slate',
+    icon: <FiMinus className="w-3 h-3" />,
+    label: 'Low',
+  },
+};
 
 export const Top10BarChart: React.FC<Top10BarChartProps> = ({
   vulnerabilities,
@@ -15,86 +52,76 @@ export const Top10BarChart: React.FC<Top10BarChartProps> = ({
     .sort((a, b) => b.risk_score - a.risk_score)
     .slice(0, 10);
 
-  const bandColors: Record<RiskBand, string> = {
-    Critical: '#F43F5E', // Rose 500
-    High: '#F59E0B',     // Amber 500
-    Medium: '#EAB308',   // Yellow 500
-    Low: '#10B981',      // Emerald 500
-  };
-
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800 mb-4 gap-2">
+    <section className="rounded-[6px] border border-dpy-border bg-dpy-surface p-4 sm:p-5 dpy-panel-shadow h-full flex flex-col">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between pb-3.5 border-b border-dpy-border mb-4 gap-2">
         <div>
-          <h4 className="text-xs sm:text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          <h2 className="font-display text-sm sm:text-[15px] font-bold tracking-[-0.02em] text-dpy-text">
             Top 10 priority vulnerabilities
-          </h4>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Scored by CVSS, CISA KEV status, host criticality, and exposure
+          </h2>
+          <p className="text-xs text-dpy-muted mt-0.5">
+            Ranked by KEV status, exposure, criticality, and CVSS
           </p>
         </div>
-        <div className="flex items-center space-x-1.5 text-xs">
-          <Badge color="rose" size="xs">Critical</Badge>
-          <Badge color="amber" size="xs">High</Badge>
-          <Badge color="yellow" size="xs">Medium</Badge>
-          <Badge color="emerald" size="xs">Low</Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge color="oxide" size="xs" icon={<FiAlertTriangle className="w-2.5 h-2.5" />}>
+            Crit
+          </Badge>
+          <Badge color="orange" size="xs" icon={<FiArrowUpRight className="w-2.5 h-2.5" />}>
+            High
+          </Badge>
+          <Badge color="cobalt" size="xs" icon={<FiInfo className="w-2.5 h-2.5" />}>
+            Med
+          </Badge>
         </div>
       </div>
 
-      {/* SVG Bar Chart */}
-      <div className="space-y-2.5">
+      <div className="space-y-1.5 flex-1">
         {top10.map((v, idx) => {
           const widthPercent = Math.max(8, Math.min(100, v.risk_score * 100));
-          const color = bandColors[v.risk_band] || '#6366F1';
+          const meta = BAND_META[v.risk_band] || BAND_META.Medium;
 
           return (
-            <div
+            <button
               key={v.cve_id}
+              type="button"
               onClick={() => onSelectCve?.(v.cve_id)}
-              className="group cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+              aria-label={`Rank ${idx + 1}: ${v.cve_id}, ${meta.label} priority score ${v.risk_score.toFixed(3)}, CVSS ${v.cvss_score.toFixed(1)}${v.in_kev ? ', in CISA KEV' : ''}`}
+              className="w-full text-left group cursor-pointer px-2.5 py-2 rounded-[4px] border border-dpy-border-subtle bg-dpy-subtle hover:bg-dpy-raised hover:border-dpy-border transition-colors"
             >
-              <div className="flex items-center justify-between text-xs mb-2">
-                <div className="flex items-center space-x-2">
-                  <span className="font-mono text-[11px] font-semibold text-slate-400">
+              <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-mono text-[11px] font-medium text-dpy-muted tabular-nums shrink-0">
                     #{idx + 1}
                   </span>
-                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  <span className="font-mono font-semibold text-dpy-text group-hover:text-dpy-primary-text transition-colors truncate">
                     {v.cve_id}
                   </span>
-                  {v.in_kev && (
-                    <Badge color="rose" size="xs">
-                      KEV
-                    </Badge>
-                  )}
-                  <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
-                    [{v.matched_asset_id}]
-                  </span>
+                  <Badge color={meta.badge} size="xs" icon={meta.icon}>
+                    {v.in_kev ? 'KEV' : meta.label}
+                  </Badge>
                 </div>
-                <div className="flex items-center space-x-2 font-mono">
-                  <span className="font-semibold text-xs text-indigo-600 dark:text-indigo-400 tabular-nums">
+                <div className="flex items-center gap-2 font-mono tabular-nums shrink-0">
+                  <span className="font-semibold text-xs text-dpy-text">
                     {v.risk_score.toFixed(3)}
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-dpy-muted hidden sm:inline">
                     CVSS {v.cvss_score.toFixed(1)}
                   </span>
                 </div>
               </div>
 
-              {/* Progress Bar Track */}
-              <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+              <div className="w-full h-1.5 rounded-[2px] bg-dpy-bg border border-dpy-border-subtle overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${widthPercent}%`,
-                    backgroundColor: color,
-                  }}
+                  className={`h-full transition-[width] duration-200 ${meta.barClass}`}
+                  style={{ width: `${widthPercent}%` }}
                 />
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 };
 
@@ -110,52 +137,80 @@ export const DisplacementHistogram: React.FC<DisplacementHistogramProps> = ({
   totalCves,
 }) => {
   const dataList =
-    histogram ||
-    (bins ? bins.map((b) => ({ bin: b.bin_label || String(b.bin_start || '0'), count: b.count })) : []);
-  const computedTotal = totalCves ?? dataList.reduce((sum, d) => sum + d.count, 0);
+    histogram?.map((h) => ({
+      bin: h.bin,
+      count: h.count,
+      isPositive: !h.bin.startsWith('-') && h.bin !== '0',
+      isZero: h.bin === '0',
+    })) ||
+    (bins
+      ? bins.map((b) => {
+          const label = b.bin_label || String(b.bin_start ?? '0');
+          return {
+            bin: label,
+            count: b.count,
+            isPositive: typeof b.is_positive === 'boolean' ? b.is_positive : !label.startsWith('-'),
+            isZero: label === '0',
+          };
+        })
+      : []);
 
+  const computedTotal = totalCves ?? dataList.reduce((sum, d) => sum + d.count, 0);
   const maxCount = Math.max(...dataList.map((h) => h.count), 1);
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs">
-      <div className="pb-3.5 border-b border-slate-100 dark:border-slate-800 mb-4">
-        <h4 className="text-xs sm:text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+    <div className="space-y-4">
+      <div className="pb-3 border-b border-dpy-border">
+        <h3 className="font-display text-sm font-bold text-dpy-text">
           Rank displacement distribution ({computedTotal.toLocaleString()} CVEs)
-        </h4>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-          Position change between CVSS base rank and priority rank
+        </h3>
+        <p className="text-xs text-dpy-muted mt-0.5">
+          Position change between CVSS base rank and CRITIC priority rank ({dataList.length} bins)
         </p>
       </div>
 
-      {/* SVG Bar Chart */}
-      <div className="h-44 flex items-end justify-between gap-1.5 sm:gap-3 pt-6 px-1">
+      <div
+        role="list"
+        aria-label="Rank displacement histogram bars"
+        className="h-52 flex items-end justify-between gap-1.5 sm:gap-2.5 pt-10 px-1"
+      >
         {dataList.map((item, idx) => {
-          const heightPercent = Math.max(6, (item.count / maxCount) * 100);
-          const isNegative = item.bin.startsWith('-');
-          const isZero = item.bin === '0';
-          const barColor = isZero
-            ? '#818CF8' // Indigo 400
-            : isNegative
-            ? '#10B981' // Emerald 500
-            : '#F43F5E'; // Rose 500
+          const heightPercent = Math.max(5, (item.count / maxCount) * 100);
+          const barClass = item.isZero
+            ? 'bg-dpy-cobalt border-t-2 border-t-dpy-paper'
+            : item.isPositive
+            ? 'bg-dpy-oxide border-t-2 border-t-dpy-text'
+            : 'bg-dpy-cobalt/80 border-t-2 border-t-dpy-border';
+          const directionLabel = item.isZero
+            ? 'Unchanged'
+            : item.isPositive
+            ? 'Moved up (KEV or exposed)'
+            : 'Moved down (internal or non-KEV)';
 
           return (
-            <div key={idx} className="flex-1 flex flex-col items-center group relative h-full justify-end">
-              {/* Tooltip on Hover */}
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-mono whitespace-nowrap pointer-events-none z-10 shadow-xs">
-                {item.count.toLocaleString()} CVEs ({item.bin})
+            <div
+              key={idx}
+              role="listitem"
+              tabIndex={0}
+              aria-label={`Bin ${item.bin}: ${item.count.toLocaleString()} CVEs, ${directionLabel}`}
+              className="flex-1 min-w-0 flex flex-col items-center group relative h-full justify-end rounded-[2px] cursor-default"
+            >
+              {/* Tooltip on Hover or Keyboard Focus */}
+              <div className="opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-150 absolute -top-8 px-2 py-1 rounded-[4px] border border-dpy-console-border bg-dpy-console text-dpy-console-text text-[11px] font-mono tabular-nums whitespace-nowrap pointer-events-none z-10">
+                {item.count.toLocaleString()} ({item.bin})
               </div>
 
-              {/* Bar */}
               <div
-                className="w-full rounded-t-sm transition-all duration-300 group-hover:brightness-110"
+                className={`w-full rounded-t-[2px] transition-opacity duration-150 group-hover:opacity-85 ${barClass}`}
                 style={{
                   height: `${heightPercent}%`,
-                  backgroundColor: barColor,
+                  backgroundImage: item.isPositive
+                    ? undefined
+                    : 'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.12) 4px, rgba(255,255,255,0.12) 6px)',
                 }}
               />
 
-              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-2 truncate w-full text-center">
+              <span className="text-[10px] font-mono text-dpy-muted mt-2 truncate w-full text-center tabular-nums">
                 {item.bin}
               </span>
             </div>
@@ -163,18 +218,23 @@ export const DisplacementHistogram: React.FC<DisplacementHistogramProps> = ({
         })}
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800">
-        <span className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-          <span>Moved down (internal or non-KEV)</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-dpy-muted pt-3.5 border-t border-dpy-border">
+        <span className="inline-flex items-center gap-1.5">
+          <FiArrowDownRight className="w-3.5 h-3.5 text-dpy-cobalt" aria-hidden="true" />
+          <span
+            className="w-2.5 h-2.5 rounded-[2px] bg-dpy-cobalt/80 inline-block border border-dpy-border"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.22) 2px, rgba(255,255,255,0.22) 3px)',
+            }}
+            aria-hidden="true"
+          />
+          <span>Moved down (hatched, &minus;)</span>
         </span>
-        <span className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block" />
-          <span>Unchanged</span>
-        </span>
-        <span className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" />
-          <span>Moved up (KEV or exposed)</span>
+        <span className="inline-flex items-center gap-1.5">
+          <FiArrowUpRight className="w-3.5 h-3.5 text-dpy-oxide" aria-hidden="true" />
+          <span className="w-2.5 h-2.5 rounded-[2px] bg-dpy-oxide inline-block" aria-hidden="true" />
+          <span>Moved up (solid, +)</span>
         </span>
       </div>
     </div>
@@ -189,67 +249,69 @@ interface KendallTauGaugeProps {
 export const KendallTauGauge: React.FC<KendallTauGaugeProps> = ({ tau, value }) => {
   const currentTau = tau ?? value ?? 0;
   const discordantPct = (((1 - currentTau) / 2) * 100).toFixed(1);
-  const angle = Math.min(180, Math.max(0, currentTau * 180));
+  const clamped = Math.min(1, Math.max(0, currentTau));
+  const arcLen = 251.2;
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
-      <div className="pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
-        <h4 className="text-xs sm:text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          Kendall&rsquo;s Tau (&tau;) rank correlation
-        </h4>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-          Measures rank agreement against CVSS base order
+    <div className="flex flex-col justify-between h-full space-y-4">
+      <div className="pb-3 border-b border-dpy-border">
+        <h3 className="font-display text-sm font-bold text-dpy-text">
+          Kendall&rsquo;s Tau (&tau;) concordance
+        </h3>
+        <p className="text-xs text-dpy-muted mt-0.5">
+          Rank agreement against CVSS baseline ordering
         </p>
       </div>
 
       <div className="flex flex-col items-center justify-center my-2">
-        {/* Semi-Circle Gauge SVG */}
-        <div className="relative w-48 h-24 overflow-hidden">
-          <svg viewBox="0 0 200 100" className="w-full h-full">
-            {/* Background Arch */}
+        <div className="relative w-52 h-28 overflow-hidden">
+          <svg
+            viewBox="0 0 200 104"
+            className="w-full h-full"
+            role="img"
+            aria-label={`Kendall's Tau correlation gauge showing ${currentTau.toFixed(4)} out of 1.0`}
+          >
+            <title>Kendall&apos;s Tau correlation: {currentTau.toFixed(4)}</title>
             <path
-              d="M 20 100 A 80 80 0 0 1 180 100"
+              d="M 20 98 A 80 80 0 0 1 180 98"
               fill="none"
-              stroke="currentColor"
-              className="text-slate-100 dark:text-slate-800"
+              stroke="var(--dpy-border-subtle)"
               strokeWidth="16"
             />
-            {/* Active Colored Arch */}
             <path
-              d="M 20 100 A 80 80 0 0 1 180 100"
+              d="M 20 98 A 80 80 0 0 1 180 98"
               fill="none"
-              stroke="#6366F1"
+              stroke="var(--dpy-cobalt)"
               strokeWidth="16"
-              strokeLinecap="round"
-              strokeDasharray="251.2"
-              strokeDashoffset={251.2 - (251.2 * (angle / 180))}
-              className="transition-all duration-1000 ease-out"
+              strokeLinecap="butt"
+              strokeDasharray={arcLen}
+              strokeDashoffset={arcLen - arcLen * clamped}
+              className="transition-[stroke-dashoffset] duration-300"
             />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-end pb-1 font-mono">
-            <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
+          <div className="absolute inset-0 flex flex-col items-center justify-end pb-1 font-mono tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold text-dpy-text leading-none">
               {currentTau.toFixed(4)}
             </span>
           </div>
         </div>
 
-        <div className="w-48 flex justify-between text-[10px] font-mono text-slate-400 font-medium mt-1">
-          <span>0.0 (Independent)</span>
-          <span>0.5 (Moderate)</span>
-          <span>1.0 (Identical)</span>
+        <div className="w-52 flex justify-between text-[10px] font-mono text-dpy-muted mt-2 tabular-nums">
+          <span>0.0 Indep.</span>
+          <span>0.5 Mod.</span>
+          <span>1.0 Identical</span>
         </div>
       </div>
 
-      {/* // TODO: add real metric for statistical p-value if permutation significance test is exported */}
-      <div className="p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-xs space-y-1 mt-2">
-        <div className="flex items-center justify-between">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Reordered CVE pairs</span>
-          <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+      <div className="p-3.5 rounded-[4px] border border-dpy-border bg-dpy-subtle text-xs space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-dpy-muted font-medium">Reordered CVE pairs</span>
+          <span className="font-mono font-semibold text-dpy-text tabular-nums">
             ~{discordantPct}% discordant
           </span>
         </div>
-        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-          &tau; = {currentTau.toFixed(4)} indicates roughly {discordantPct}% of vulnerability pairs swap order when exploit and host factors are applied.
+        <p className="text-[11px] text-dpy-muted leading-relaxed">
+          &tau; = {currentTau.toFixed(4)} indicates roughly {discordantPct}% of vulnerability pairs swap order when KEV and host factors are applied.
         </p>
       </div>
     </div>

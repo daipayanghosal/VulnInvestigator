@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
 import {
-  RiBarChartBoxLine,
-  RiDashboardLine,
-  RiGithubFill,
-  RiPulseLine,
-  RiSearchEyeLine,
-  RiTerminalBoxLine,
-} from 'react-icons/ri';
-import {
+  FiActivity,
+  FiBarChart2,
+  FiGithub,
+  FiGrid,
   FiKey,
   FiMenu,
   FiMonitor,
   FiMoon,
   FiPlus,
+  FiSearch,
   FiSun,
+  FiTerminal,
   FiX,
 } from 'react-icons/fi';
 import { Button } from './common/Button';
@@ -35,6 +33,36 @@ interface NavbarProps {
   kevCatalogVersion?: string;
 }
 
+const BrandMark: React.FC = () => (
+  <svg
+    width="32"
+    height="32"
+    viewBox="0 0 32 32"
+    fill="none"
+    aria-hidden="true"
+    className="shrink-0"
+  >
+    <rect
+      x="1"
+      y="1"
+      width="30"
+      height="30"
+      rx="6"
+      fill="var(--dpy-night-forest)"
+      stroke="var(--dpy-border)"
+      strokeWidth="1.5"
+    />
+    <circle cx="16" cy="16" r="7" stroke="var(--dpy-signal)" strokeWidth="2" />
+    <path
+      d="M16 5.5V10.5M16 21.5V26.5M5.5 16H10.5M21.5 16H26.5"
+      stroke="var(--dpy-signal)"
+      strokeWidth="2"
+      strokeLinecap="square"
+    />
+    <rect x="14.25" y="14.25" width="3.5" height="3.5" fill="var(--dpy-field-paper)" />
+  </svg>
+);
+
 export const Navbar: React.FC<NavbarProps> = ({
   activePage,
   onPageChange,
@@ -49,11 +77,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { id: 'overview' as ActivePage, label: 'Overview', icon: RiDashboardLine },
-    { id: 'rankings' as ActivePage, label: 'Rankings', icon: RiBarChartBoxLine },
-    { id: 'investigation' as ActivePage, label: 'Investigate', icon: RiSearchEyeLine },
-    { id: 'ai_assistant' as ActivePage, label: 'AI Assistant', icon: RiTerminalBoxLine },
-    { id: 'evaluation' as ActivePage, label: 'Benchmarks', icon: RiPulseLine },
+    { id: 'overview' as ActivePage, label: 'Overview', icon: FiGrid },
+    { id: 'rankings' as ActivePage, label: 'Rankings', icon: FiBarChart2 },
+    { id: 'investigation' as ActivePage, label: 'Investigate', icon: FiSearch },
+    { id: 'ai_assistant' as ActivePage, label: 'AI Assistant', icon: FiTerminal },
+    { id: 'evaluation' as ActivePage, label: 'Benchmarks', icon: FiActivity },
   ];
 
   const handleNavClick = (page: ActivePage) => {
@@ -62,33 +90,31 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md transition-colors">
-      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
-        {/* Brand / Logo */}
-        <div
+    <header className="sticky top-0 z-50 w-full border-b border-dpy-border bg-dpy-header">
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
+        {/* Brand */}
+        <button
+          type="button"
           onClick={() => handleNavClick('overview')}
-          className="flex items-center gap-3 cursor-pointer select-none group shrink-0"
+          className="flex items-center gap-2.5 text-left select-none cursor-pointer shrink-0 rounded-[6px] py-1"
+          aria-label="VulnInvestigator overview"
         >
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-semibold text-xs flex items-center justify-center tracking-tight shadow-xs group-hover:bg-indigo-500 transition-colors">
-            VI
+          <BrandMark />
+          <div className="min-w-0">
+            <span className="font-display font-bold text-sm sm:text-[15px] tracking-[-0.025em] text-dpy-text block leading-tight">
+              VulnInvestigator
+            </span>
+            <span className="font-mono text-[11px] text-dpy-muted hidden sm:block leading-tight mt-0.5">
+              Contextual Triage
+            </span>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-sm sm:text-base tracking-tight text-slate-900 dark:text-slate-100">
-                VulnInvestigator
-              </span>
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                Live
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-              Vulnerability Triage
-            </div>
-          </div>
-        </div>
+        </button>
 
-        {/* Desktop Navigation Segmented Control */}
-        <nav className="hidden lg:flex items-center p-1 rounded-lg bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/50 gap-0.5">
+        {/* Desktop Navigation */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden lg:flex items-center p-0.5 rounded-[6px] bg-dpy-subtle border border-dpy-border gap-0.5"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activePage === item.id;
@@ -96,123 +122,138 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={item.id}
                 type="button"
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleNavClick(item.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[4px] border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-750'
+                    ? 'bg-dpy-raised text-dpy-text border-b-dpy-primary'
+                    : 'border-b-transparent text-dpy-muted hover:text-dpy-text hover:bg-dpy-surface'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* Right Action Controls */}
+        {/* Right Controls */}
         <div className="flex items-center gap-2">
-          {/* Corpus Telemetry Meta Badge */}
           {totalCves > 0 && (
-            <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100/60 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/40 font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-dpy-subtle border border-dpy-border font-mono text-[11px] text-dpy-muted tabular-nums whitespace-nowrap">
               <span>{totalCves.toLocaleString()} CVEs</span>
-              <span>&bull;</span>
-              <span className="text-rose-600 dark:text-rose-400 font-medium">
+              <span className="text-dpy-border" aria-hidden="true">/</span>
+              <span className="inline-flex items-center gap-1 text-dpy-danger-text font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-dpy-oxide" aria-hidden="true" />
                 {kevCount.toLocaleString()} KEV
               </span>
             </div>
           )}
 
-          {/* Custom CVE Ingest Action Button */}
           <Button
             variant="secondary"
             size="sm"
             onClick={onOpenCustomCveModal}
             icon={<FiPlus className="w-3.5 h-3.5" />}
+            className="whitespace-nowrap"
           >
             <span className="hidden sm:inline">Add CVE</span>
             <span className="sm:hidden">Add</span>
           </Button>
 
-          {/* Gemini API Key Status Button */}
           <Button
             variant="secondary"
             size="sm"
             onClick={onOpenKeyModal}
             icon={<FiKey className="w-3.5 h-3.5" />}
+            aria-label={hasApiKey ? 'Configure Gemini API key (active)' : 'Add Gemini API key'}
+            className="whitespace-nowrap"
           >
             <span className="hidden md:inline">{hasApiKey ? 'API Key' : 'Add Key'}</span>
             {hasApiKey && (
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-dpy-primary shrink-0"
+                aria-hidden="true"
+              />
             )}
           </Button>
 
-          {/* 3-Way Theme Toggle: Light, Dark, System */}
-          <div className="flex items-center p-0.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/50">
+          {/* 3-State Theme Switcher: Dark (Default), Light (Field Paper), System */}
+          <div
+            role="group"
+            aria-label="Theme mode"
+            className="hidden sm:flex items-center p-0.5 rounded-[6px] bg-dpy-subtle border border-dpy-border"
+          >
             <button
               type="button"
               onClick={() => onThemeModeChange('light')}
-              className={`p-1.5 rounded text-xs transition-colors cursor-pointer ${
+              aria-label="Light Field Paper theme"
+              aria-pressed={themeMode === 'light'}
+              title="Light theme (Field Paper)"
+              className={`p-1.5 rounded-[4px] transition-colors cursor-pointer ${
                 themeMode === 'light'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-dpy-raised text-dpy-text border border-dpy-border'
+                  : 'text-dpy-muted hover:text-dpy-text border border-transparent'
               }`}
-              title="Light theme"
             >
-              <FiSun className="w-3.5 h-3.5" />
+              <FiSun className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onThemeModeChange('dark')}
-              className={`p-1.5 rounded text-xs transition-colors cursor-pointer ${
+              aria-label="Dark Night Forest theme"
+              aria-pressed={themeMode === 'dark'}
+              title="Dark theme (Night Forest)"
+              className={`p-1.5 rounded-[4px] transition-colors cursor-pointer ${
                 themeMode === 'dark'
-                  ? 'bg-slate-700 text-white shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-dpy-raised text-dpy-text border border-dpy-border'
+                  : 'text-dpy-muted hover:text-dpy-text border border-transparent'
               }`}
-              title="Dark theme"
             >
-              <FiMoon className="w-3.5 h-3.5" />
+              <FiMoon className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onThemeModeChange('system')}
-              className={`p-1.5 rounded text-xs transition-colors cursor-pointer ${
-                themeMode === 'system'
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
+              aria-label="System preference theme"
+              aria-pressed={themeMode === 'system'}
               title="System theme"
+              className={`p-1.5 rounded-[4px] transition-colors cursor-pointer ${
+                themeMode === 'system'
+                  ? 'bg-dpy-raised text-dpy-text border border-dpy-border'
+                  : 'text-dpy-muted hover:text-dpy-text border border-transparent'
+              }`}
             >
-              <FiMonitor className="w-3.5 h-3.5" />
+              <FiMonitor className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 
-          {/* GitHub Link */}
           <a
             href="https://github.com/daipayanghosal/VulnInvestigator"
             target="_blank"
             rel="noopener noreferrer"
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 shadow-xs hidden sm:flex items-center justify-center transition-colors"
+            aria-label="View source repository on GitHub"
             title="View Source on GitHub"
+            className="w-8 h-8 rounded-[6px] border border-dpy-border bg-dpy-surface text-dpy-text hover:bg-dpy-raised hidden sm:flex items-center justify-center transition-colors shrink-0"
           >
-            <RiGithubFill className="w-4 h-4" />
+            <FiGithub className="w-4 h-4" aria-hidden="true" />
           </a>
 
-          {/* Mobile Menu Hamburger */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-xs cursor-pointer"
-            aria-label="Toggle Navigation"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            className="lg:hidden w-8 h-8 rounded-[6px] border border-dpy-border bg-dpy-surface text-dpy-text hover:bg-dpy-raised flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
-            {mobileMenuOpen ? <FiX className="w-5 h-5" /> : <FiMenu className="w-5 h-5" />}
+            {mobileMenuOpen ? <FiX className="w-4 h-4" /> : <FiMenu className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Navigation Dropdown Drawer */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2 animate-in slide-in-from-top-2">
+        <div className="lg:hidden border-t border-dpy-border bg-dpy-surface p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -221,18 +262,52 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => handleNavClick(item.id)}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                  className={`flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium rounded-[6px] border transition-colors cursor-pointer ${
                     isActive
-                      ? 'border-indigo-500/30 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                      ? 'border-dpy-primary bg-dpy-primary-tint text-dpy-primary-text'
+                      : 'border-dpy-border bg-dpy-subtle text-dpy-text hover:bg-dpy-raised'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                 </button>
               );
             })}
+          </div>
+
+          <div className="sm:hidden pt-3 border-t border-dpy-border flex items-center justify-between">
+            <span className="font-mono text-[11px] text-dpy-muted">Theme</span>
+            <div role="group" aria-label="Theme mode" className="flex items-center p-0.5 rounded-[6px] bg-dpy-subtle border border-dpy-border">
+              <button
+                type="button"
+                onClick={() => onThemeModeChange('light')}
+                aria-label="Light Field Paper theme"
+                aria-pressed={themeMode === 'light'}
+                className={`p-1.5 rounded-[4px] ${themeMode === 'light' ? 'bg-dpy-raised text-dpy-text' : 'text-dpy-muted'}`}
+              >
+                <FiSun className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onThemeModeChange('dark')}
+                aria-label="Dark Night Forest theme"
+                aria-pressed={themeMode === 'dark'}
+                className={`p-1.5 rounded-[4px] ${themeMode === 'dark' ? 'bg-dpy-raised text-dpy-text' : 'text-dpy-muted'}`}
+              >
+                <FiMoon className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onThemeModeChange('system')}
+                aria-label="System preference theme"
+                aria-pressed={themeMode === 'system'}
+                className={`p-1.5 rounded-[4px] ${themeMode === 'system' ? 'bg-dpy-raised text-dpy-text' : 'text-dpy-muted'}`}
+              >
+                <FiMonitor className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       )}
