@@ -15,6 +15,9 @@ const AiAssistantPage = lazy(() =>
 const EvaluationPage = lazy(() =>
   import('./pages/EvaluationPage').then((m) => ({ default: m.EvaluationPage })),
 );
+const BatchMatrixPage = lazy(() =>
+  import('./pages/BatchMatrixPage').then((m) => ({ default: m.BatchMatrixPage })),
+);
 import {
   Asset,
   EvaluationData,
@@ -253,6 +256,15 @@ export const App: React.FC = () => {
     [],
   );
 
+  const handleRegisterExternalVuln = useCallback((newVuln: Vulnerability) => {
+    setVulnerabilities((prev) => {
+      if (prev.some((v) => v.cve_id.toUpperCase() === newVuln.cve_id.toUpperCase())) {
+        return prev;
+      }
+      return recalculatePortfolioRanks([newVuln, ...prev]);
+    });
+  }, []);
+
   const kevDisplayCount = kevCatalog
     ? kevCatalog.count
     : vulnerabilities.filter((v) => v.in_kev).length;
@@ -322,6 +334,17 @@ export const App: React.FC = () => {
                 </div>
               }
             >
+              {activePage === 'matrix' && (
+                <BatchMatrixPage
+                  vulnerabilities={vulnerabilities}
+                  assets={assets}
+                  scoringConfig={scoringConfig}
+                  kevCatalog={kevCatalog}
+                  onSelectCve={handleSelectCve}
+                  onRegisterExternalVuln={handleRegisterExternalVuln}
+                />
+              )}
+
               {activePage === 'investigation' && (
                 <InvestigationPage
                   vulnerabilities={vulnerabilities}

@@ -5,6 +5,7 @@ import {
   FiGithub,
   FiGrid,
   FiKey,
+  FiLayers,
   FiMenu,
   FiMonitor,
   FiMoon,
@@ -16,7 +17,7 @@ import {
 } from 'react-icons/fi';
 import { Button } from './common/Button';
 
-export type ActivePage = 'overview' | 'rankings' | 'investigation' | 'ai_assistant' | 'evaluation';
+export type ActivePage = 'overview' | 'rankings' | 'matrix' | 'investigation' | 'ai_assistant' | 'evaluation';
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 interface NavbarProps {
@@ -79,6 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems = [
     { id: 'overview' as ActivePage, label: 'Overview', icon: FiGrid },
     { id: 'rankings' as ActivePage, label: 'Rankings', icon: FiBarChart2 },
+    { id: 'matrix' as ActivePage, label: 'Asset Matrix', icon: FiLayers },
     { id: 'investigation' as ActivePage, label: 'Investigate', icon: FiSearch },
     { id: 'ai_assistant' as ActivePage, label: 'AI Assistant', icon: FiTerminal },
     { id: 'evaluation' as ActivePage, label: 'Benchmarks', icon: FiActivity },

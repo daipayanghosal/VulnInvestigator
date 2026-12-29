@@ -43,7 +43,11 @@ The production application is deployed on GitHub Pages:
    - Heuristic citation validator cross-referencing generated CVE IDs, hostnames, MITRE ATT&CK technique IDs, IPs, and SIEM event IDs against the scoped evidence bundle.
    - Includes precomputed offline briefs for zero-key inspection and flags `[UNSUPPORTED]` claims explicitly.
 
-4. **Interactive Validation Suite**:
+4. **Cross-Asset 12-Host Risk Matrix & Excel Export**:
+   - Paste or upload target CVE lists (`.txt`, `.csv`, `.tsv`) to score every vulnerability across all **12 enterprise hosts** simultaneously using CRITIC contextual weights, resolving missing CVEs live via MITRE CVE.org, NVD API v2, FIRST EPSS, GitHub Advisories, OSV.dev, and CISA KEV.
+   - Highlights matched software stacks with Signal Green outlines and non-color severity symbols (`▲`, `↗`, `○`, `—`), and exports a three-sheet landscape `.xlsx` workbook (`Risk Score Matrix`, `Detailed Triage`, `Asset Inventory`).
+
+5. **Interactive Validation Suite**:
    - Kendall's $\tau$ concordance gauge, **12-bin** rank displacement histogram with keyboard-focus tooltips, and **5** automated edge-case failure-mode checks (**5/5 passed**).
    - Verified grounding benchmark across **5 scenarios** (`frontend/public/data/evaluation.json`): **100%** evidence citation rate, **82.68%** claim support rate, **20.0%** unverified/hallucination rate, and **82.68%** mean confidence.
 
@@ -91,6 +95,7 @@ flowchart TD
         UI["DAIPAYAN v1.0 Shell"]
         Overview["Overview Dashboard"]
         Rankings["Dual-Ranking Comparator"]
+        Matrix["Cross-Asset Risk Matrix (.xlsx)"]
         Investigation["Investigation & Attack Map"]
         AIAssistant["Evidence AI Assistant (Gemini)"]
         Evaluation["Quantitative Benchmarks"]
