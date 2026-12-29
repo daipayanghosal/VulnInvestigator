@@ -1,0 +1,383 @@
+{
+  "summary": {
+    "total_cves": 8328,
+    "in_kev": 1768,
+    "critical_risk": 1091,
+    "high_risk": 1790,
+    "medium_risk": 3460,
+    "low_risk": 1987,
+    "has_cvss": 6762
+  },
+  "ranking_metrics": {
+    "kendall_tau": 0.623,
+    "spearman_rho": 0.8023,
+    "ndcg_at_10": 0.6448,
+    "ndcg_at_20": 0.6418,
+    "min_displacement": -7729,
+    "max_displacement": 6132,
+    "mean_abs_displacement": 1037.1
+  },
+  "histogram_bins": [
+    {
+      "bin_start": -7729,
+      "bin_end": -6574,
+      "bin_label": "-7729..-6574",
+      "count": 30,
+      "is_positive": false
+    },
+    {
+      "bin_start": -6574,
+      "bin_end": -5419,
+      "bin_label": "-6574..-5419",
+      "count": 82,
+      "is_positive": false
+    },
+    {
+      "bin_start": -5419,
+      "bin_end": -4264,
+      "bin_label": "-5419..-4264",
+      "count": 97,
+      "is_positive": false
+    },
+    {
+      "bin_start": -4264,
+      "bin_end": -3109,
+      "bin_label": "-4264..-3109",
+      "count": 78,
+      "is_positive": false
+    },
+    {
+      "bin_start": -3109,
+      "bin_end": -1954,
+      "bin_label": "-3109..-1954",
+      "count": 390,
+      "is_positive": false
+    },
+    {
+      "bin_start": -1954,
+      "bin_end": -798,
+      "bin_label": "-1954..-798",
+      "count": 1143,
+      "is_positive": false
+    },
+    {
+      "bin_start": -798,
+      "bin_end": 357,
+      "bin_label": "-798..+357",
+      "count": 2768,
+      "is_positive": false
+    },
+    {
+      "bin_start": 357,
+      "bin_end": 1512,
+      "bin_label": "+357..+1512",
+      "count": 3125,
+      "is_positive": true
+    },
+    {
+      "bin_start": 1512,
+      "bin_end": 2667,
+      "bin_label": "+1512..+2667",
+      "count": 431,
+      "is_positive": true
+    },
+    {
+      "bin_start": 2667,
+      "bin_end": 3822,
+      "bin_label": "+2667..+3822",
+      "count": 178,
+      "is_positive": true
+    },
+    {
+      "bin_start": 3822,
+      "bin_end": 4977,
+      "bin_label": "+3822..+4977",
+      "count": 4,
+      "is_positive": true
+    },
+    {
+      "bin_start": 4977,
+      "bin_end": 6132,
+      "bin_label": "+4977..+6132",
+      "count": 2,
+      "is_positive": true
+    }
+  ],
+  "grounding_metrics": {
+    "evidence_citation_rate": 1.0,
+    "claim_support_rate": 0.8268000000000001,
+    "hallucination_rate": 0.2,
+    "mean_confidence_score": 0.8268,
+    "benchmark_scenarios_tested": 5
+  },
+  "failure_modes": [
+    {
+      "mode": "Missing Cvss Handled",
+      "status": "Passed",
+      "test_input": "FailureTester::missing_cvss",
+      "expected": "Graceful bounded behavior without exception",
+      "actual": "risk_score=0.1880",
+      "coverage": "Automated Live Edge-Case Suite"
+    },
+    {
+      "mode": "Missing Asset Handled",
+      "status": "Passed",
+      "test_input": "FailureTester::missing_asset",
+      "expected": "Graceful bounded behavior without exception",
+      "actual": "risk_score=0.6735",
+      "coverage": "Automated Live Edge-Case Suite"
+    },
+    {
+      "mode": "Contradictory Logs Handled",
+      "status": "Passed",
+      "test_input": "FailureTester::contradictory_logs",
+      "expected": "Graceful bounded behavior without exception",
+      "actual": "logs_returned=2",
+      "coverage": "Automated Live Edge-Case Suite"
+    },
+    {
+      "mode": "Unmapped Target Asset Handled",
+      "status": "Passed",
+      "test_input": "Applies conservative default criticality (0.10) and exposure (0.50)",
+      "expected": "Maintain objective structured evidence & conservative bounds",
+      "actual": "Applies conservative default criticality (0.10) and exposure (0.50)",
+      "coverage": "Evaluation Pipeline Suite"
+    },
+    {
+      "mode": "Adversarial Deception Description Handled",
+      "status": "Passed",
+      "test_input": "Maintains objective structured CVSS/KEV metrics over misleading narrative",
+      "expected": "Maintain objective structured evidence & conservative bounds",
+      "actual": "Maintains objective structured CVSS/KEV metrics over misleading narrative",
+      "coverage": "Evaluation Pipeline Suite"
+    }
+  ],
+  "top_displacements": [
+    {
+      "cve_id": "CVE-2026-52887",
+      "cvss_score": 10.0,
+      "cvss_rank": 10,
+      "contextual_score": 0.371,
+      "contextual_rank": 7739,
+      "displacement": -7729,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7729 places relative to CVSS 10.0."
+    },
+    {
+      "cve_id": "CVE-2026-17566",
+      "cvss_score": 9.9,
+      "cvss_rank": 32,
+      "contextual_score": 0.3684,
+      "contextual_rank": 7746,
+      "displacement": -7714,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7714 places relative to CVSS 9.9."
+    },
+    {
+      "cve_id": "CVE-2026-100717",
+      "cvss_score": 9.9,
+      "cvss_rank": 33,
+      "contextual_score": 0.3684,
+      "contextual_rank": 7747,
+      "displacement": -7714,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7714 places relative to CVSS 9.9."
+    },
+    {
+      "cve_id": "CVE-2026-89538",
+      "cvss_score": 9.8,
+      "cvss_rank": 153,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7762,
+      "displacement": -7609,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7609 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2026-82435",
+      "cvss_score": 9.8,
+      "cvss_rank": 152,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7757,
+      "displacement": -7605,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7605 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2025-59719",
+      "cvss_score": 9.8,
+      "cvss_rank": 150,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7754,
+      "displacement": -7604,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7604 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2025-25256",
+      "cvss_score": 9.8,
+      "cvss_rank": 151,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7755,
+      "displacement": -7604,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7604 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2026-82526",
+      "cvss_score": 9.8,
+      "cvss_rank": 164,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7761,
+      "displacement": -7597,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7597 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2026-59836",
+      "cvss_score": 9.8,
+      "cvss_rank": 165,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7758,
+      "displacement": -7593,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7593 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2024-27782",
+      "cvss_score": 9.8,
+      "cvss_rank": 167,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7756,
+      "displacement": -7589,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7589 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2021-40874",
+      "cvss_score": 9.8,
+      "cvss_rank": 166,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7753,
+      "displacement": -7587,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7587 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2026-13447",
+      "cvss_score": 9.8,
+      "cvss_rank": 172,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7759,
+      "displacement": -7587,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7587 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2024-26011",
+      "cvss_score": 9.8,
+      "cvss_rank": 168,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7751,
+      "displacement": -7583,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7583 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2020-6649",
+      "cvss_score": 9.8,
+      "cvss_rank": 169,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7752,
+      "displacement": -7583,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7583 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2023-3326",
+      "cvss_score": 9.8,
+      "cvss_rank": 170,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7749,
+      "displacement": -7579,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7579 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2026-48114",
+      "cvss_score": 9.8,
+      "cvss_rank": 171,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7750,
+      "displacement": -7579,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7579 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2026-118636",
+      "cvss_score": 9.8,
+      "cvss_rank": 185,
+      "contextual_score": 0.3658,
+      "contextual_rank": 7760,
+      "displacement": -7575,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -7575 places relative to CVSS 9.8."
+    },
+    {
+      "cve_id": "CVE-2026-116244",
+      "cvss_score": 9.6,
+      "cvss_rank": 791,
+      "contextual_score": 0.3607,
+      "contextual_rank": 7766,
+      "displacement": -6975,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6975 places relative to CVSS 9.6."
+    },
+    {
+      "cve_id": "CVE-2026-113812",
+      "cvss_score": 9.1,
+      "cvss_rank": 962,
+      "contextual_score": 0.3478,
+      "contextual_rank": 7793,
+      "displacement": -6831,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6831 places relative to CVSS 9.1."
+    },
+    {
+      "cve_id": "CVE-2026-73069",
+      "cvss_score": 9.1,
+      "cvss_rank": 963,
+      "contextual_score": 0.3478,
+      "contextual_rank": 7792,
+      "displacement": -6829,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6829 places relative to CVSS 9.1."
+    },
+    {
+      "cve_id": "CVE-2023-29181",
+      "cvss_score": 8.8,
+      "cvss_rank": 1033,
+      "contextual_score": 0.3401,
+      "contextual_rank": 7851,
+      "displacement": -6818,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6818 places relative to CVSS 8.8."
+    },
+    {
+      "cve_id": "CVE-2026-99083",
+      "cvss_score": 8.8,
+      "cvss_rank": 1034,
+      "contextual_score": 0.3401,
+      "contextual_rank": 7848,
+      "displacement": -6814,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6814 places relative to CVSS 8.8."
+    },
+    {
+      "cve_id": "CVE-2026-17346",
+      "cvss_score": 8.8,
+      "cvss_rank": 1035,
+      "contextual_score": 0.3401,
+      "contextual_rank": 7849,
+      "displacement": -6814,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6814 places relative to CVSS 8.8."
+    },
+    {
+      "cve_id": "CVE-2019-14867",
+      "cvss_score": 8.8,
+      "cvss_rank": 1036,
+      "contextual_score": 0.3401,
+      "contextual_rank": 7850,
+      "displacement": -6814,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6814 places relative to CVSS 8.8."
+    },
+    {
+      "cve_id": "CVE-2026-54368",
+      "cvss_score": 8.8,
+      "cvss_rank": 1037,
+      "contextual_score": 0.3401,
+      "contextual_rank": 7847,
+      "displacement": -6810,
+      "justification": "No direct inventory software match (conservative asset posture); Deprioritized -6810 places relative to CVSS 8.8."
+    }
+  ],
+  "evaluated_at": "2026-12-06 09:22:28 UTC"
+}
